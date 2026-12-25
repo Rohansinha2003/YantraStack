@@ -1,8 +1,8 @@
 # YantraStack starter
 
-Start with one question. Can the same application ask two machines to do a job and learn why one cannot do it? This starter gives you a command line, a small task format, two simulated robot mechanisms and an optional Arduino identification exercise. See [ROADMAP.md](ROADMAP.md) for the path to a Linux image, ROS 2 and larger robots.
+Start with one question. Can the same application ask two machines to do a job and learn why one cannot do it? This starter gives you a command line, a small task format, two simulated robot mechanisms, a simulated sensor and optional Arduino identification and sensor exercises. See [ROADMAP.md](ROADMAP.md) for the path to a Linux image, ROS 2 and larger robots.
 
-**Scope** — This is a local prototype. It has no OS image, ROS installation, physical motion driver, collision checking, load model, safety controller, network service or cloud dependency. The only physical operation it implements is blinking the built-in LED on a bare Arduino Uno R3 with the supplied sketch. No real robot or board is required for the main demo.
+**Scope** — This is a local prototype. It has no OS image, ROS installation, physical motion driver, collision checking, load model, safety controller, network service or cloud dependency. The only physical operations it implements are blinking the built-in LED and reading the chip's own temperature sensor on a bare Arduino Uno R3 with the supplied sketch. No real robot or board is required for the main demo.
 
 ## 1. Run the demo on your Mac
 
@@ -68,9 +68,28 @@ node yantra.mjs run uno-led tasks/identify.json /dev/ttyACM0
 node yantra.mjs run uno-led tasks/pick.json
 ```
 
-If you see DEVICE_ERROR, confirm the port, firmware, data cable, user access and that no other program owns the port. The helper accepts only ttyACM and ttyUSB ports on Linux and cu.usbmodem or cu.usbserial ports on macOS. Its fixed text protocol at 9600 baud supports HELLO and IDENTIFY only. The handshake identifies a compatible response and does not authenticate a device. Avoid unfamiliar ports. Never repurpose this LED protocol for moving machinery.
+If you see DEVICE_ERROR, confirm the port, firmware, data cable, user access and that no other program owns the port. The helper accepts only ttyACM and ttyUSB ports on Linux and cu.usbmodem or cu.usbserial ports on macOS. Its fixed text protocol at 9600 baud supports HELLO, IDENTIFY and TEMP only. The handshake identifies a compatible response and does not authenticate a device. Avoid unfamiliar ports. Never repurpose this LED protocol for moving machinery.
 
-## 4. Explore the implementation
+## 4. Read a sensor through the same interface
+
+Run one task file on a simulated sensor, then on a device that has no sensor.
+
+```sh
+node yantra.mjs run sim-temp tasks/temperature.json
+node yantra.mjs run sim-led tasks/temperature.json
+```
+
+The first returns a fixed simulated reading. The second deliberately reports UNSUPPORTED and exits with status 1. Append --json to the first to see the `reading` object with its value, units, raw ADC count and calibration flag.
+
+On a bare Uno, upload the current sketch as in section 3, then run the unchanged file with your actual port.
+
+```sh
+node yantra.mjs run uno-temp tasks/temperature.json /dev/ttyACM0
+```
+
+This uses the temperature sensor inside the ATmega328P, so nothing needs wiring. Keep AREF disconnected. The sensor is uncalibrated and varies from chip to chip, so the value can be off by 30 degC or more. Use it to see a real reading arrive, not to measure temperature. To check that it is live, hold a fingertip on the chip for a minute and run the command again. The raw count should rise by a few. If the helper says the sketch has no temperature command, the board still has an earlier version. Upload the sketch again.
+
+## 5. Explore the implementation
 
 | File | What to change or study |
 | --- | --- |
@@ -79,7 +98,7 @@ If you see DEVICE_ERROR, confirm the port, firmware, data cable, user access and
 | tasks/ | A versioned wrapper around each task. The pick-and-place payload inside task matches your earlier demo kit. |
 | src/sim/ | Original motion model and tests from the YantraStack 3D demo kit |
 | adapters/identify.py | Explicit USB port, bounded response, timeout, completion check |
-| firmware/YantraIdentify/ | Uno sketch with fixed commands and a bounded input buffer |
+| firmware/YantraIdentify/ | Uno sketch with fixed commands, temperature sampling and a bounded input buffer |
 | tests/ | CLI, runtime, pseudo-terminal tests and a desktop Arduino substitute |
 
 Run these in the project root. The second suite requires Python 3.10+, a POSIX host and a C++11 compiler available as c++. Both suites run without hardware.
@@ -89,7 +108,7 @@ node --test
 python3 -B -m unittest discover -s tests -v
 ```
 
-The desktop test compiles the sketch against a small substitute for Arduino APIs. It verifies the serial exchange over a pseudo-terminal, LED toggles, final state, invalid input and timeouts. It does not test AVR compilation, actual timing, USB electronics, macOS or Raspberry Pi hardware. For the board-specific build, use Verify in Arduino IDE.
+The desktop test compiles the sketch against a small substitute for Arduino APIs. It verifies the serial exchange over a pseudo-terminal, LED toggles, final state, temperature sampling sequence, invalid input and timeouts. It does not test AVR compilation, actual timing, USB electronics, macOS or Raspberry Pi hardware. For the board-specific build, use Verify in Arduino IDE.
 
 ## Further reading
 

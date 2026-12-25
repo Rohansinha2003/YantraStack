@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, delimiter } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { check, run, list } from '../runtime.mjs'
 
@@ -34,7 +36,7 @@ test('no implicit units, versions, coordinate frames, unsafe extras or unknown t
 })
 test('physical adapter cannot accept motion or user-defined pins', () => {
   const led = load('identify')
-  assert.equal(list().length,4)
+  assert.equal(list().length,6)
   assert.equal(run('uno-led',load('pick'),'/dev/ttyACM0').code,'UNSUPPORTED')
   assert.equal(run('uno-led',led).code,'PORT_REQUIRED')
   assert.equal(run('sim-led',led).code,'SIMULATED')
@@ -42,6 +44,45 @@ test('physical adapter cannot accept motion or user-defined pins', () => {
   assert.ok(check('uno-led',led).ok)
   led.task.pin = 5
   assert.equal(check('uno-led',led).code,'INVALID_TASK')
+})
+test('sensor task is portable, repeatable and refused by devices without the sensor', () => {
+  const doc = load('temperature')
+  const first = run('sim-temp',doc)
+  assert.equal(first.code,'SIMULATED')
+  assert.deepEqual(first.reading,
+    {sensor:'chipTemperature',value:25,units:'degC',raw:355,calibrated:false})
+  assert.deepEqual(run('sim-temp',doc),first)
+  assert.deepEqual(doc,load('temperature'))
+  assert.ok(check('uno-temp',doc).ok)
+  assert.equal(run('uno-temp',doc).code,'PORT_REQUIRED')
+  assert.equal(run('sim-temp',doc,'/dev/ttyACM0').code,'INVALID_PORT')
+  for (const id of ['sim-led','uno-led','sim-scara','sim-gantry'])
+    assert.equal(run(id,doc).code,'UNSUPPORTED')
+  for (const task of [{...doc.task,units:'degF'},{...doc.task,sensor:'humidity'},{...doc.task,pin:5}])
+    assert.equal(check('uno-temp',{...doc,task}).code,'INVALID_TASK')
+})
+test('USB targets map helper replies to results', t => {
+  // Replace python3 with a stub, so no port is opened.
+  const dir = mkdtempSync(join(tmpdir(),'yantra-')), path = process.env.PATH
+  t.after(() => { process.env.PATH = path; rmSync(dir,{recursive:true}) })
+  process.env.PATH = dir + delimiter + path
+  const stub = body => writeFileSync(join(dir,'python3'),'#!/bin/sh\n'+body+'\n',{mode:0o755})
+  const temp = () => run('uno-temp',load('temperature'),'/dev/ttyACM0')
+  // Counts reported for two real ATmega328 chips, both at 23 degC (Arduino forum topic 38139).
+  for (const [raw, tolerance] of [[361,10],[391,35]]) {
+    stub('[ "$2 $3" = "/dev/ttyACM0 temperature" ] && echo "YS1 TEMP '+raw+'"')
+    const r = temp()
+    assert.equal(r.code,'MEASURED')
+    assert.equal(r.reading.raw,raw)
+    assert.ok(Math.abs(r.reading.value - 23) <= tolerance, r.message)
+  }
+  for (const body of ['echo "YS1 TEMP 1023"','echo "YS1 TEMP 0"','echo "YS1 DONE"','echo unplugged >&2; exit 1']) {
+    stub(body)
+    assert.equal(temp().code,'DEVICE_ERROR')
+  }
+  assert.equal(temp().message,'unplugged')
+  stub('[ "$3" = identify ] && echo "YS1 DONE"')
+  assert.equal(run('uno-led',load('identify'),'/dev/ttyACM0').code,'ACKNOWLEDGED')
 })
 test('CLI emits structured failure and nonzero status on rejected task', () => {
   const r = spawnSync(process.execPath,['yantra.mjs','run','sim-scara','tasks/far.json','--json'],
