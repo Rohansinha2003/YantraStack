@@ -1,17 +1,20 @@
 # YantraStack starter
 
-Start with one question. Can the same application ask two machines to do a job and learn why one cannot do it? This starter gives you a command line, a small task format, two simulated robot mechanisms, a simulated sensor and optional Arduino identification and sensor exercises. See [ROADMAP.md](ROADMAP.md) for the path to a Linux image, ROS 2 and larger robots.
+YantraStack explores one question. Can the same application ask two machines to do a job and learn why one cannot do it? This starter gives you a command line, a small task format, two simulated robot mechanisms, a simulated sensor and optional Arduino identification and sensor exercises. See [ROADMAP.md](ROADMAP.md) for the path to a Linux image, ROS 2 and larger robots.
 
 **Scope** — This is a local prototype. It has no OS image, ROS installation, physical motion driver, collision checking, load model, safety controller, network service or cloud dependency. The only physical operations it implements are blinking the built-in LED and reading the chip's own temperature sensor on a bare Arduino Uno R3 with the supplied sketch. No real robot or board is required for the main demo.
 
-## 1. Run the demo on your Mac
+## 1. Run the demo
 
-Extract the ZIP. In Terminal, change to the extracted YantraStack-Starter directory. Use Node.js 22 or 24. The examples were tested with Node 24 on Linux. You can skip npm install.
+You need [Node.js](https://nodejs.org/en/download) 22 or newer. There are no npm packages to install. The demo has been run with Node 24 on Linux and Node 26 on macOS.
 
 ```sh
-node --version
+git clone https://github.com/Rohansinha2003/YantraStack.git
+cd YantraStack
 node yantra.mjs demo
 ```
+
+If you don't use Git, choose Code and then Download ZIP on the GitHub page, and open a terminal in the extracted folder. Run every command below from the project folder.
 
 | Input | Simulated SCARA arm | Simulated gantry |
 | --- | --- | --- |
@@ -51,7 +54,7 @@ node yantra.mjs check uno-led tasks/identify.json
 
 The first reports what a virtual LED would do. The second verifies the requested capability against the local registry. It does not probe a board. The registry is static. The hardware handshake happens only during run.
 
-For the optional physical test, use a bare Arduino Uno R3, a USB data cable and a Mac or Linux host with Node and Python 3.10+. A Raspberry Pi running 64-bit Ubuntu can be that host. The Python helper uses POSIX serial functions and the standard library.
+For the optional physical test, use a bare Arduino Uno R3, a USB data cable and a Mac or Linux host with Node and Python 3.9+. A Raspberry Pi running 64-bit Ubuntu can be that host. The Python helper uses POSIX serial functions and the standard library.
 
 1. Disconnect shields, motors, external circuits and pin connections. The built-in LED shares pin D13. Use only a spare board you intend to reprogram. Uploading a sketch replaces its previous program.
 2. In Arduino IDE open firmware/YantraIdentify/YantraIdentify.ino. Choose Arduino Uno and its USB port. Verify and upload. Close Serial Monitor to release the port.
@@ -87,31 +90,37 @@ On a bare Uno, upload the current sketch as in section 3, then run the unchanged
 node yantra.mjs run uno-temp tasks/temperature.json /dev/ttyACM0
 ```
 
-This uses the temperature sensor inside the ATmega328P, so nothing needs wiring. Keep AREF disconnected. The sensor is uncalibrated and varies from chip to chip, so the value can be off by 30 degC or more. Use it to see a real reading arrive, not to measure temperature. To check that it is live, hold a fingertip on the chip for a minute and run the command again. The raw count should rise by a few. If the helper says the sketch has no temperature command, the board still has an earlier version. Upload the sketch again.
+This uses the temperature sensor inside the ATmega328P, so nothing needs wiring. Keep AREF disconnected. The sensor is uncalibrated and varies from chip to chip, so the value can be off by 30 degC or more. Use it to see a real reading arrive, not to measure temperature. To check that it is live, hold a fingertip on the chip for a minute and run the command again. The raw count should rise by a few. This command has been tested against a simulated board but not yet on a physical Uno.
+
+If the helper says the sketch has no temperature command, the board still has an earlier version. Upload the sketch again.
 
 ## 5. Explore the implementation
 
 | File | What to change or study |
 | --- | --- |
-| yantra.mjs | CLI commands, output and exit codes |
-| runtime.mjs | Supported targets, version, units, frame and capability checks, dispatch |
-| tasks/ | A versioned wrapper around each task. The pick-and-place payload inside task matches your earlier demo kit. |
-| src/sim/ | Original motion model and tests from the YantraStack 3D demo kit |
-| adapters/identify.py | Explicit USB port, bounded response, timeout, completion check |
-| firmware/YantraIdentify/ | Uno sketch with fixed commands, temperature sampling and a bounded input buffer |
-| tests/ | CLI, runtime, pseudo-terminal tests and a desktop Arduino substitute |
+| [yantra.mjs](yantra.mjs) | CLI commands, output and exit codes |
+| [runtime.mjs](runtime.mjs) | Supported targets, version, units, frame and capability checks, dispatch |
+| [tasks/](tasks/) | Versioned task files. Copy pick.json and edit its pick array to try other positions. |
+| [src/sim/](src/sim/) | Motion model for the simulated arm and gantry, with its tests |
+| [adapters/identify.py](adapters/identify.py) | Explicit USB port, bounded response, timeout, completion check |
+| [firmware/YantraIdentify/](firmware/YantraIdentify/) | Uno sketch with fixed commands, temperature sampling and a bounded input buffer |
+| [tests/](tests/) | CLI, runtime, pseudo-terminal tests and a desktop Arduino substitute |
 
-Run these in the project root. The second suite requires Python 3.10+, a POSIX host and a C++11 compiler available as c++. Both suites run without hardware.
+Run these in the project root. The second suite requires Python 3.9+, a POSIX host and a C++11 compiler available as c++. Both suites run without hardware.
 
 ```sh
 node --test
 python3 -B -m unittest discover -s tests -v
 ```
 
-The desktop test compiles the sketch against a small substitute for Arduino APIs. It verifies the serial exchange over a pseudo-terminal, LED toggles, final state, temperature sampling sequence, invalid input and timeouts. It does not test AVR compilation, actual timing, USB electronics, macOS or Raspberry Pi hardware. For the board-specific build, use Verify in Arduino IDE.
+The desktop test compiles the sketch against a small substitute for Arduino APIs. It verifies the serial exchange over a pseudo-terminal, LED toggles, final state, temperature sampling sequence, invalid input and timeouts. It does not test AVR compilation, actual timing, real USB connections or a Raspberry Pi host. For the board-specific build, use Verify in Arduino IDE.
 
 ## Further reading
 
 - [Arduino Uno R3 setup](https://docs.arduino.cc/tutorials/uno-rev3/getting-started)
 - [Arduino Blink example](https://docs.arduino.cc/built-in-examples/basics/Blink)
 - [Node.js downloads](https://nodejs.org/en/download)
+
+## License
+
+MIT. See [LICENSE](LICENSE).
