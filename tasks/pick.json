@@ -1,0 +1,11 @@
+{
+  "api": "yantra/v1",
+  "frame": "table",
+  "task": {
+    "operation": "pickAndPlace",
+    "units": "mm",
+    "pick": [300, 160, 20],
+    "place": [480, 400, 20],
+    "clearanceZ": 140
+  }
+}
