@@ -1,0 +1,4 @@
+d /var/lib/yantrastack 0700 yantra yantra -
+d /var/lib/yantrastack-system 0755 root root -
+d /etc/yantrastack 0755 root root -
+d /etc/yantrastack/keys/trusted 0755 root root -

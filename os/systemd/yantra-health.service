@@ -1,0 +1,15 @@
+[Unit]
+Description=YantraStack health check after a start
+Documentation=file:/opt/yantrastack/current/docs/operating-system.md
+After=yantrad.service yantra-api.service
+ConditionPathExists=!/run/yantra-recovery
+ConditionPathExists=/etc/yantrastack/service.env
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/yantrastack/guard health
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

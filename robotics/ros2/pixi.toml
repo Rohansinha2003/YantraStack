@@ -1,0 +1,48 @@
+# ROS 2 Jazzy without Ubuntu, for developing on a Mac or another Linux. On Ubuntu 24.04 use the
+# packages of ROS itself; scripts/ros2.sh finds out which of the two there is.
+[workspace]
+name = "yantra-ros2"
+channels = ["https://prefix.dev/robostack-jazzy", "conda-forge"]
+# RoboStack's packages need macOS 14, and pixi assumes 13 unless it is told
+platforms = [{ name = "mac", subdir = "osx-arm64", macos = "14" }, "linux-64", "linux-aarch64"]
+
+[dependencies]
+ros-jazzy-ros-base = "*"
+ros-jazzy-robot-state-publisher = "*"
+ros-jazzy-diagnostic-msgs = "*"
+ros-jazzy-nav2-msgs = "*"
+ros-jazzy-control-msgs = "*"
+ros-jazzy-trajectory-msgs = "*"
+ros-jazzy-ros2-control = "*"
+ros-jazzy-joint-state-broadcaster = "*"
+ros-jazzy-joint-trajectory-controller = "*"
+ros-jazzy-diff-drive-controller = "*"
+ros-jazzy-launch-testing = "*"
+ros-jazzy-launch-testing-ros = "*"
+ros-jazzy-ament-cmake-python = "*"
+colcon-common-extensions = "*"
+compilers = "*"
+cmake = "*"
+ninja = "*"
+nlohmann_json = "*"
+openssl = "*"
+pytest = "*"
+
+[feature.navigation.dependencies]
+ros-jazzy-navigation2 = "*"
+ros-jazzy-nav2-simple-commander = "*"
+ros-jazzy-nav2-bringup = "*"
+
+[feature.manipulation.dependencies]
+ros-jazzy-moveit = "*"
+ros-jazzy-moveit-configs-utils = "*"
+ros-jazzy-gripper-controllers = "*"
+ros-jazzy-parallel-gripper-controller = "*"
+
+[feature.gazebo.dependencies]
+ros-jazzy-ros-gz = "*"
+
+[environments]
+full = { features = ["navigation", "manipulation"], solve-group = "robots" }
+default = { solve-group = "robots" }
+gazebo = { features = ["gazebo"] }

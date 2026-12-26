@@ -1,0 +1,19 @@
+[Unit]
+Description=YantraStack recovery menu
+Documentation=file:/opt/yantrastack/current/docs/operating-system.md
+After=yantra-boot.service systemd-user-sessions.service plymouth-quit-wait.service
+Before=getty@tty1.service serial-getty@ttyS0.service serial-getty@ttyAMA0.service serial-getty@hvc0.service
+ConditionPathExists=/run/yantra-recovery
+
+[Service]
+ExecStart=/usr/lib/yantrastack/recovery
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/console
+TTYReset=yes
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

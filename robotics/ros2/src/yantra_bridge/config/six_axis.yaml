@@ -1,0 +1,7 @@
+# How six_axis of yantra_description is wired to the bridge: opening of the gripper = offset + scale * joint
+/**/yantra_robot:
+  ros__parameters:
+    gripper_joint: finger_left
+    gripper_offset: 0.072
+    gripper_scale: -2.0
+    cameras: overview

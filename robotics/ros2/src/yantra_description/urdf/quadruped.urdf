@@ -1,0 +1,116 @@
+<?xml version="1.0"?>
+<!-- Written by "python -m yantra_sim.urdf quadruped" from the simulator's own model. Do not edit. -->
+<robot name="yantra_quadruped">
+<link name="base_link">
+  <inertial><origin xyz="0.0203846 0 0.0009231" rpy="0 -1.5594749 3.1415927"/><mass value="6.5"/><inertia ixx="0.145769822" iyy="0.138382167" izz="0.0161206777" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0" rpy="0 -0 0"/><geometry><box size="0.45 0.15 0.09"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+  <visual><origin xyz="-0.02 0 0.05" rpy="0 -0 0"/><geometry><box size="0.34 0.11 0.012"/></geometry><material name="0.0500000007 0.0900000036 0.170000002 1"><color rgba="0.0500000007 0.0900000036 0.170000002 1"/></material></visual>
+  <visual><origin xyz="0.265 0 0.012" rpy="0 -0 0"/><geometry><box size="0.09 0.11 0.08"/></geometry><material name="0.0500000007 0.0900000036 0.170000002 1"><color rgba="0.0500000007 0.0900000036 0.170000002 1"/></material></visual>
+  <visual><origin xyz="0.311 0 0.03" rpy="0 -0 0"/><geometry><box size="0.004 0.07 0.01"/></geometry><material name="0.140000001 0.310000002 1 1"><color rgba="0.140000001 0.310000002 1 1"/></material></visual>
+  <visual><origin xyz="0.2 0 -0.055" rpy="0 -0 0"/><geometry><cylinder radius="0.034" length="0.032"/></geometry><material name="0.159999996 0.180000007 0.219999999 1"><color rgba="0.159999996 0.180000007 0.219999999 1"/></material></visual>
+</link>
+<link name="front_left_hip">
+  <inertial><origin xyz="0 0 0" rpy="0 1.5707927 -0"/><mass value="0.6"/><inertia ixx="0.0004958" iyy="0.0004958" izz="0.0005292" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0" rpy="0 1.5707927 -0"/><geometry><cylinder radius="0.042" length="0.068"/></geometry><material name="0.239999995 0.270000011 0.330000013 1"><color rgba="0.239999995 0.270000011 0.330000013 1"/></material></visual>
+</link>
+<joint name="front_left_hip" type="revolute"><parent link="base_link"/><child link="front_left_hip"/><origin xyz="0.2 0.06 0" rpy="0 -0 0"/><axis xyz="1 0 0"/><limit lower="-0.8" upper="0.8" effort="30" velocity="12"/></joint>
+<link name="front_left_thigh">
+  <inertial><origin xyz="0 0 -0.0894444" rpy="0 -0 1.5707963"/><mass value="0.9"/><inertia ixx="0.00533587136" iyy="0.00527133803" izz="0.000358365064" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0" rpy="1.5708 -0 0"/><geometry><cylinder radius="0.044" length="0.044"/></geometry><material name="0.0500000007 0.0900000036 0.170000002 1"><color rgba="0.0500000007 0.0900000036 0.170000002 1"/></material></visual>
+  <visual><origin xyz="0 0 0" rpy="1.5708 -0 0"/><geometry><cylinder radius="0.02" length="0.05"/></geometry><material name="0.140000001 0.310000002 1 1"><color rgba="0.140000001 0.310000002 1 1"/></material></visual>
+  <visual><origin xyz="0 0 -0.115" rpy="0 -0 0"/><geometry><cylinder radius="0.026" length="0.19"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+  <visual><origin xyz="0 0 -0.02" rpy="0 -0 0"/><geometry><sphere radius="0.026"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+  <visual><origin xyz="0 0 -0.21" rpy="0 -0 0"/><geometry><sphere radius="0.026"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+</link>
+<joint name="front_left_thigh" type="revolute"><parent link="front_left_hip"/><child link="front_left_thigh"/><origin xyz="0 0.08 0" rpy="0 -0 0"/><axis xyz="0 1 0"/><limit lower="-1.6" upper="2.9" effort="30" velocity="12"/></joint>
+<link name="front_left_shank">
+  <inertial><origin xyz="0 0 -0.105" rpy="0 -0 0"/><mass value="0.2"/><inertia ixx="0.00088328" iyy="0.00088328" izz="1.928e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 -0.105" rpy="0 -0 0"/><geometry><cylinder radius="0.014" length="0.21"/></geometry><material name="0.159999996 0.180000007 0.219999999 1"><color rgba="0.159999996 0.180000007 0.219999999 1"/></material></visual>
+  <visual><origin xyz="0 0 0" rpy="0 -0 0"/><geometry><sphere radius="0.014"/></geometry><material name="0.159999996 0.180000007 0.219999999 1"><color rgba="0.159999996 0.180000007 0.219999999 1"/></material></visual>
+  <visual><origin xyz="0 0 -0.21" rpy="0 -0 0"/><geometry><sphere radius="0.014"/></geometry><material name="0.159999996 0.180000007 0.219999999 1"><color rgba="0.159999996 0.180000007 0.219999999 1"/></material></visual>
+</link>
+<joint name="front_left_knee" type="revolute"><parent link="front_left_thigh"/><child link="front_left_shank"/><origin xyz="0 0 -0.21" rpy="0 -0 0"/><axis xyz="0 1 0"/><limit lower="-2.7" upper="-0.4" effort="45" velocity="12"/></joint>
+<link name="front_left_foot">
+  <inertial><origin xyz="0 0 0" rpy="0 -0 0"/><mass value="0.06"/><inertia ixx="1.1616e-05" iyy="1.1616e-05" izz="1.1616e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0" rpy="0 -0 0"/><geometry><sphere radius="0.022"/></geometry><material name="0.0500000007 0.0900000036 0.170000002 1"><color rgba="0.0500000007 0.0900000036 0.170000002 1"/></material></visual>
+</link>
+<joint name="front_left_foot_fixed" type="fixed"><parent link="front_left_shank"/><child link="front_left_foot"/><origin xyz="0 0 -0.21" rpy="0 -0 0"/></joint>
+<link name="front_right_hip">
+  <inertial><origin xyz="0 0 0" rpy="0 1.5707927 -0"/><mass value="0.6"/><inertia ixx="0.0004958" iyy="0.0004958" izz="0.0005292" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0" rpy="0 1.5707927 -0"/><geometry><cylinder radius="0.042" length="0.068"/></geometry><material name="0.239999995 0.270000011 0.330000013 1"><color rgba="0.239999995 0.270000011 0.330000013 1"/></material></visual>
+</link>
+<joint name="front_right_hip" type="revolute"><parent link="base_link"/><child link="front_right_hip"/><origin xyz="0.2 -0.06 0" rpy="0 -0 0"/><axis xyz="1 0 0"/><limit lower="-0.8" upper="0.8" effort="30" velocity="12"/></joint>
+<link name="front_right_thigh">
+  <inertial><origin xyz="0 0 -0.0894444" rpy="0 -0 1.5707963"/><mass value="0.9"/><inertia ixx="0.00533587136" iyy="0.00527133803" izz="0.000358365064" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0" rpy="1.5708 -0 0"/><geometry><cylinder radius="0.044" length="0.044"/></geometry><material name="0.0500000007 0.0900000036 0.170000002 1"><color rgba="0.0500000007 0.0900000036 0.170000002 1"/></material></visual>
+  <visual><origin xyz="0 0 0" rpy="1.5708 -0 0"/><geometry><cylinder radius="0.02" length="0.05"/></geometry><material name="0.140000001 0.310000002 1 1"><color rgba="0.140000001 0.310000002 1 1"/></material></visual>
+  <visual><origin xyz="0 0 -0.115" rpy="0 -0 0"/><geometry><cylinder radius="0.026" length="0.19"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+  <visual><origin xyz="0 0 -0.02" rpy="0 -0 0"/><geometry><sphere radius="0.026"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+  <visual><origin xyz="0 0 -0.21" rpy="0 -0 0"/><geometry><sphere radius="0.026"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+</link>
+<joint name="front_right_thigh" type="revolute"><parent link="front_right_hip"/><child link="front_right_thigh"/><origin xyz="0 -0.08 0" rpy="0 -0 0"/><axis xyz="0 1 0"/><limit lower="-1.6" upper="2.9" effort="30" velocity="12"/></joint>
+<link name="front_right_shank">
+  <inertial><origin xyz="0 0 -0.105" rpy="0 -0 0"/><mass value="0.2"/><inertia ixx="0.00088328" iyy="0.00088328" izz="1.928e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 -0.105" rpy="0 -0 0"/><geometry><cylinder radius="0.014" length="0.21"/></geometry><material name="0.159999996 0.180000007 0.219999999 1"><color rgba="0.159999996 0.180000007 0.219999999 1"/></material></visual>
+  <visual><origin xyz="0 0 0" rpy="0 -0 0"/><geometry><sphere radius="0.014"/></geometry><material name="0.159999996 0.180000007 0.219999999 1"><color rgba="0.159999996 0.180000007 0.219999999 1"/></material></visual>
+  <visual><origin xyz="0 0 -0.21" rpy="0 -0 0"/><geometry><sphere radius="0.014"/></geometry><material name="0.159999996 0.180000007 0.219999999 1"><color rgba="0.159999996 0.180000007 0.219999999 1"/></material></visual>
+</link>
+<joint name="front_right_knee" type="revolute"><parent link="front_right_thigh"/><child link="front_right_shank"/><origin xyz="0 0 -0.21" rpy="0 -0 0"/><axis xyz="0 1 0"/><limit lower="-2.7" upper="-0.4" effort="45" velocity="12"/></joint>
+<link name="front_right_foot">
+  <inertial><origin xyz="0 0 0" rpy="0 -0 0"/><mass value="0.06"/><inertia ixx="1.1616e-05" iyy="1.1616e-05" izz="1.1616e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0" rpy="0 -0 0"/><geometry><sphere radius="0.022"/></geometry><material name="0.0500000007 0.0900000036 0.170000002 1"><color rgba="0.0500000007 0.0900000036 0.170000002 1"/></material></visual>
+</link>
+<joint name="front_right_foot_fixed" type="fixed"><parent link="front_right_shank"/><child link="front_right_foot"/><origin xyz="0 0 -0.21" rpy="0 -0 0"/></joint>
+<link name="rear_left_hip">
+  <inertial><origin xyz="0 0 0" rpy="0 1.5707927 -0"/><mass value="0.6"/><inertia ixx="0.0004958" iyy="0.0004958" izz="0.0005292" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0" rpy="0 1.5707927 -0"/><geometry><cylinder radius="0.042" length="0.068"/></geometry><material name="0.239999995 0.270000011 0.330000013 1"><color rgba="0.239999995 0.270000011 0.330000013 1"/></material></visual>
+</link>
+<joint name="rear_left_hip" type="revolute"><parent link="base_link"/><child link="rear_left_hip"/><origin xyz="-0.2 0.06 0" rpy="0 -0 0"/><axis xyz="1 0 0"/><limit lower="-0.8" upper="0.8" effort="30" velocity="12"/></joint>
+<link name="rear_left_thigh">
+  <inertial><origin xyz="0 0 -0.0894444" rpy="0 -0 1.5707963"/><mass value="0.9"/><inertia ixx="0.00533587136" iyy="0.00527133803" izz="0.000358365064" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0" rpy="1.5708 -0 0"/><geometry><cylinder radius="0.044" length="0.044"/></geometry><material name="0.0500000007 0.0900000036 0.170000002 1"><color rgba="0.0500000007 0.0900000036 0.170000002 1"/></material></visual>
+  <visual><origin xyz="0 0 0" rpy="1.5708 -0 0"/><geometry><cylinder radius="0.02" length="0.05"/></geometry><material name="0.140000001 0.310000002 1 1"><color rgba="0.140000001 0.310000002 1 1"/></material></visual>
+  <visual><origin xyz="0 0 -0.115" rpy="0 -0 0"/><geometry><cylinder radius="0.026" length="0.19"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+  <visual><origin xyz="0 0 -0.02" rpy="0 -0 0"/><geometry><sphere radius="0.026"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+  <visual><origin xyz="0 0 -0.21" rpy="0 -0 0"/><geometry><sphere radius="0.026"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+</link>
+<joint name="rear_left_thigh" type="revolute"><parent link="rear_left_hip"/><child link="rear_left_thigh"/><origin xyz="0 0.08 0" rpy="0 -0 0"/><axis xyz="0 1 0"/><limit lower="-1.6" upper="2.9" effort="30" velocity="12"/></joint>
+<link name="rear_left_shank">
+  <inertial><origin xyz="0 0 -0.105" rpy="0 -0 0"/><mass value="0.2"/><inertia ixx="0.00088328" iyy="0.00088328" izz="1.928e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 -0.105" rpy="0 -0 0"/><geometry><cylinder radius="0.014" length="0.21"/></geometry><material name="0.159999996 0.180000007 0.219999999 1"><color rgba="0.159999996 0.180000007 0.219999999 1"/></material></visual>
+  <visual><origin xyz="0 0 0" rpy="0 -0 0"/><geometry><sphere radius="0.014"/></geometry><material name="0.159999996 0.180000007 0.219999999 1"><color rgba="0.159999996 0.180000007 0.219999999 1"/></material></visual>
+  <visual><origin xyz="0 0 -0.21" rpy="0 -0 0"/><geometry><sphere radius="0.014"/></geometry><material name="0.159999996 0.180000007 0.219999999 1"><color rgba="0.159999996 0.180000007 0.219999999 1"/></material></visual>
+</link>
+<joint name="rear_left_knee" type="revolute"><parent link="rear_left_thigh"/><child link="rear_left_shank"/><origin xyz="0 0 -0.21" rpy="0 -0 0"/><axis xyz="0 1 0"/><limit lower="-2.7" upper="-0.4" effort="45" velocity="12"/></joint>
+<link name="rear_left_foot">
+  <inertial><origin xyz="0 0 0" rpy="0 -0 0"/><mass value="0.06"/><inertia ixx="1.1616e-05" iyy="1.1616e-05" izz="1.1616e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0" rpy="0 -0 0"/><geometry><sphere radius="0.022"/></geometry><material name="0.0500000007 0.0900000036 0.170000002 1"><color rgba="0.0500000007 0.0900000036 0.170000002 1"/></material></visual>
+</link>
+<joint name="rear_left_foot_fixed" type="fixed"><parent link="rear_left_shank"/><child link="rear_left_foot"/><origin xyz="0 0 -0.21" rpy="0 -0 0"/></joint>
+<link name="rear_right_hip">
+  <inertial><origin xyz="0 0 0" rpy="0 1.5707927 -0"/><mass value="0.6"/><inertia ixx="0.0004958" iyy="0.0004958" izz="0.0005292" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0" rpy="0 1.5707927 -0"/><geometry><cylinder radius="0.042" length="0.068"/></geometry><material name="0.239999995 0.270000011 0.330000013 1"><color rgba="0.239999995 0.270000011 0.330000013 1"/></material></visual>
+</link>
+<joint name="rear_right_hip" type="revolute"><parent link="base_link"/><child link="rear_right_hip"/><origin xyz="-0.2 -0.06 0" rpy="0 -0 0"/><axis xyz="1 0 0"/><limit lower="-0.8" upper="0.8" effort="30" velocity="12"/></joint>
+<link name="rear_right_thigh">
+  <inertial><origin xyz="0 0 -0.0894444" rpy="0 -0 1.5707963"/><mass value="0.9"/><inertia ixx="0.00533587136" iyy="0.00527133803" izz="0.000358365064" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0" rpy="1.5708 -0 0"/><geometry><cylinder radius="0.044" length="0.044"/></geometry><material name="0.0500000007 0.0900000036 0.170000002 1"><color rgba="0.0500000007 0.0900000036 0.170000002 1"/></material></visual>
+  <visual><origin xyz="0 0 0" rpy="1.5708 -0 0"/><geometry><cylinder radius="0.02" length="0.05"/></geometry><material name="0.140000001 0.310000002 1 1"><color rgba="0.140000001 0.310000002 1 1"/></material></visual>
+  <visual><origin xyz="0 0 -0.115" rpy="0 -0 0"/><geometry><cylinder radius="0.026" length="0.19"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+  <visual><origin xyz="0 0 -0.02" rpy="0 -0 0"/><geometry><sphere radius="0.026"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+  <visual><origin xyz="0 0 -0.21" rpy="0 -0 0"/><geometry><sphere radius="0.026"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+</link>
+<joint name="rear_right_thigh" type="revolute"><parent link="rear_right_hip"/><child link="rear_right_thigh"/><origin xyz="0 -0.08 0" rpy="0 -0 0"/><axis xyz="0 1 0"/><limit lower="-1.6" upper="2.9" effort="30" velocity="12"/></joint>
+<link name="rear_right_shank">
+  <inertial><origin xyz="0 0 -0.105" rpy="0 -0 0"/><mass value="0.2"/><inertia ixx="0.00088328" iyy="0.00088328" izz="1.928e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 -0.105" rpy="0 -0 0"/><geometry><cylinder radius="0.014" length="0.21"/></geometry><material name="0.159999996 0.180000007 0.219999999 1"><color rgba="0.159999996 0.180000007 0.219999999 1"/></material></visual>
+  <visual><origin xyz="0 0 0" rpy="0 -0 0"/><geometry><sphere radius="0.014"/></geometry><material name="0.159999996 0.180000007 0.219999999 1"><color rgba="0.159999996 0.180000007 0.219999999 1"/></material></visual>
+  <visual><origin xyz="0 0 -0.21" rpy="0 -0 0"/><geometry><sphere radius="0.014"/></geometry><material name="0.159999996 0.180000007 0.219999999 1"><color rgba="0.159999996 0.180000007 0.219999999 1"/></material></visual>
+</link>
+<joint name="rear_right_knee" type="revolute"><parent link="rear_right_thigh"/><child link="rear_right_shank"/><origin xyz="0 0 -0.21" rpy="0 -0 0"/><axis xyz="0 1 0"/><limit lower="-2.7" upper="-0.4" effort="45" velocity="12"/></joint>
+<link name="rear_right_foot">
+  <inertial><origin xyz="0 0 0" rpy="0 -0 0"/><mass value="0.06"/><inertia ixx="1.1616e-05" iyy="1.1616e-05" izz="1.1616e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0" rpy="0 -0 0"/><geometry><sphere radius="0.022"/></geometry><material name="0.0500000007 0.0900000036 0.170000002 1"><color rgba="0.0500000007 0.0900000036 0.170000002 1"/></material></visual>
+</link>
+<joint name="rear_right_foot_fixed" type="fixed"><parent link="rear_right_shank"/><child link="rear_right_foot"/><origin xyz="0 0 -0.21" rpy="0 -0 0"/></joint>
+</robot>

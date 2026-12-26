@@ -1,0 +1,212 @@
+// The gRPC view of a YantraStack computer. It offers the same operations as the REST API and is
+// subject to the same roles. Send an API token as metadata: "authorization: Bearer yantra_t_...".
+//
+// Arguments, plans and results are JSON objects (Struct), because every robot describes its own.
+// Quantities inside them are objects with value, unit and frame. Nothing is converted silently.
+syntax = "proto3";
+
+package yantra.v1;
+
+import "google/protobuf/struct.proto";
+
+service RobotService {
+  rpc ListDevices(ListDevicesRequest) returns (ListDevicesResponse);
+  rpc GetDevice(GetDeviceRequest) returns (GetDeviceResponse);
+  rpc ConnectDevice(ConnectDeviceRequest) returns (ConnectDeviceResponse);
+  rpc ReadState(ReadStateRequest) returns (ReadStateResponse);
+  // Sends the state again and again until the client stops.
+  rpc WatchState(WatchStateRequest) returns (stream WatchStateResponse);
+
+  rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
+  // Checks the task against the machine and the scene. Nothing moves.
+  rpc PlanTask(PlanTaskRequest) returns (PlanTaskResponse);
+  rpc StartTask(StartTaskRequest) returns (StartTaskResponse);
+  // Updates what a running task aims for, for capabilities with `steering`. The machine stops when
+  // the updates stop. Ends with an error as soon as an update is refused.
+  rpc SteerTask(stream SteerTaskRequest) returns (SteerTaskResponse);
+  // A controlled stop. It is not an emergency stop.
+  rpc CancelTask(CancelTaskRequest) returns (CancelTaskResponse);
+  rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
+  rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+  // Sends the task whenever it changes, and ends when the task has ended.
+  rpc WatchTask(WatchTaskRequest) returns (stream WatchTaskResponse);
+
+  rpc WatchEvents(WatchEventsRequest) returns (stream WatchEventsResponse);
+}
+
+message Problem {
+  string code = 1;
+  string message = 2;
+}
+
+message Capability {
+  string name = 1;
+  string description = 2;
+  bool physical_motion = 3;
+  google.protobuf.Struct params = 4;
+  // Parameters that can be updated while the operation runs. Empty if there are none.
+  google.protobuf.Struct steering = 5;
+  // The machine stops when no update has come for this long.
+  int32 steering_timeout_ms = 6;
+}
+
+message Device {
+  string id = 1;
+  string driver = 2;
+  // True for simulated devices. Show this to people.
+  bool simulated = 3;
+  // offline, starting, online, reconnecting or faulted
+  string link = 4;
+  string manufacturer = 5;
+  string model = 6;
+  string firmware_version = 7;
+  repeated string interfaces = 8;
+  repeated Capability capabilities = 9;
+  Problem fault = 10;
+  // Milliseconds since 1970, 0 when the device is not armed.
+  int64 armed_until_ms = 11;
+}
+
+enum TaskState {
+  TASK_STATE_UNSPECIFIED = 0;
+  TASK_STATE_CREATED = 1;
+  TASK_STATE_VALIDATING = 2;
+  TASK_STATE_QUEUED = 3;
+  TASK_STATE_RUNNING = 4;
+  TASK_STATE_PAUSED = 5;
+  TASK_STATE_COMPLETED = 6;
+  // Refused or not successful. The state of the machine is known.
+  TASK_STATE_FAILED = 7;
+  TASK_STATE_CANCELLED = 8;
+  // Control was lost. Look at the machine before continuing.
+  TASK_STATE_FAULTED = 9;
+}
+
+message Task {
+  string id = 1;
+  string device = 2;
+  string capability = 3;
+  string owner = 4;
+  TaskState state = 5;
+  bool simulated = 6;
+  string stage = 7;
+  double progress = 8;
+  google.protobuf.Struct args = 9;
+  google.protobuf.Struct plan = 10;
+  google.protobuf.Value result = 11;
+  Problem error = 12;
+  int64 created_at_ms = 13;
+  int64 started_at_ms = 14;
+  int64 finished_at_ms = 15;
+}
+
+message ListDevicesRequest {}
+message ListDevicesResponse {
+  repeated Device devices = 1;
+}
+message GetDeviceRequest {
+  string device = 1;
+}
+message GetDeviceResponse {
+  Device device = 1;
+}
+message ConnectDeviceRequest {
+  string device = 1;
+}
+message ConnectDeviceResponse {
+  Device device = 1;
+}
+message ReadStateRequest {
+  string device = 1;
+  // Empty for everything the device offers.
+  repeated string channels = 2;
+}
+message ReadStateResponse {
+  google.protobuf.Struct channels = 1;
+}
+message WatchStateRequest {
+  string device = 1;
+  repeated string channels = 2;
+  // Times a second, 5 when 0.
+  double hz = 3;
+}
+message WatchStateResponse {
+  int64 at_ms = 1;
+  google.protobuf.Struct channels = 2;
+}
+message CreateTaskRequest {
+  string device = 1;
+  string capability = 2;
+  google.protobuf.Struct args = 3;
+  // 120 when 0.
+  double timeout_s = 4;
+}
+message CreateTaskResponse {
+  Task task = 1;
+}
+message PlanTaskRequest {
+  string task = 1;
+}
+message PlanTaskResponse {
+  Task task = 1;
+}
+message StartTaskRequest {
+  string task = 1;
+  // Must match the device: true for a simulated one, false for hardware.
+  bool simulation = 2;
+  // From the plan that was reviewed. Refused if the scene has changed since.
+  string basis = 3;
+  // When the person pressed start. Required for hardware; old requests are refused.
+  int64 issued_at_ms = 4;
+}
+message StartTaskResponse {
+  Task task = 1;
+}
+message SteerTaskRequest {
+  string task = 1;
+  google.protobuf.Struct set_points = 2;
+  // By the clock of the YantraStack computer. WatchState tells its time as at_ms.
+  int64 issued_at_ms = 3;
+}
+message SteerTaskResponse {
+  int64 updates = 1;
+}
+message CancelTaskRequest {
+  string task = 1;
+}
+message CancelTaskResponse {
+  Task task = 1;
+}
+message GetTaskRequest {
+  string task = 1;
+}
+message GetTaskResponse {
+  Task task = 1;
+}
+message ListTasksRequest {
+  string device = 1;
+  bool active = 2;
+  int32 limit = 3;
+  // The last ID of the page before.
+  string before = 4;
+}
+message ListTasksResponse {
+  repeated Task tasks = 1;
+}
+message WatchTaskRequest {
+  string task = 1;
+}
+message WatchTaskResponse {
+  Task task = 1;
+}
+message WatchEventsRequest {
+  // Such as "task.*". Everything when empty.
+  string topic = 1;
+}
+message WatchEventsResponse {
+  int64 at_ms = 1;
+  string topic = 2;
+  string severity = 3;
+  string source = 4;
+  google.protobuf.Struct data = 5;
+}

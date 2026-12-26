@@ -1,0 +1,12 @@
+# Ubuntu 24.04 lets no program build its own sandbox unless a profile says that it may. The runtime needs this
+# to keep applications apart (bubblewrap). The profile restricts nothing else; the limits of the service are in
+# yantrad.service, and those of an application in core/runtime/process.cpp.
+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile yantrad /opt/yantrastack/releases/*/bin/yantrad flags=(unconfined) {
+  userns,
+
+  include if exists <local/yantrad>
+}

@@ -1,0 +1,21 @@
+cmake_minimum_required(VERSION 3.22)
+project(yantra_bridge NONE)
+find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_python REQUIRED)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+ament_python_install_package(${PROJECT_NAME})
+# The Python SDK of YantraStack is part of the same repository and has no dependencies of its own
+get_filename_component(sdk ${CMAKE_CURRENT_SOURCE_DIR}/../../../../sdk/python/yantrastack REALPATH)
+if(EXISTS ${sdk}/driver.py)
+  ament_python_install_package(yantrastack PACKAGE_DIR ${sdk} SKIP_COMPILE)
+else()
+  message(STATUS "The YantraStack SDK is not next to this package. The nodes use the yantrastack package of this Python.")
+endif()
+# With the full path of the interpreter: macOS takes the library paths away from everything that starts with /usr/bin/env
+foreach(node robot discovery)
+  configure_file(node.in ${CMAKE_CURRENT_BINARY_DIR}/yantra_${node} @ONLY)
+  install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/yantra_${node} DESTINATION lib/${PROJECT_NAME})
+endforeach()
+install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
+ament_package()

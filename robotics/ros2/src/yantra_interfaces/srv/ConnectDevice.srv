@@ -1,0 +1,8 @@
+# Connect a registered device, or disconnect it.
+
+string device
+bool connect
+---
+bool success
+string error_code
+string message

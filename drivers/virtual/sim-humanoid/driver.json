@@ -1,0 +1,11 @@
+{
+  "schema": "yantra.driver/v1", "name": "sim-humanoid", "version": "1.0.0", "publisher": "YantraStack",
+  "description": "A robot on two legs in a small warehouse, simulated with MuJoCo physics. It keeps its balance itself and takes high-level tasks only.",
+  "runtime": "python", "entrypoint": "driver.py", "protocol": 1, "min_runtime": "0.3.0", "platforms": ["any"],
+  "interfaces": ["SimulatedDevice", "Device", "HumanoidRobot", "MobileBase", "LiDAR", "IMU", "Battery", "Camera", "Sensor"], "simulated": true,
+  "capabilities": ["base.*", "body.*", "sim.*"],
+  "config": {
+    "speed": {"type": "number", "unit": "1", "min": 0, "max": 20, "help": "Simulation speed; 0 runs as fast as possible (1)"},
+    "charge": {"type": "number", "unit": "1", "min": 0, "max": 1, "help": "Battery charge at the start (0.92)"}
+  }
+}

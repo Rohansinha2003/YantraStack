@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<!-- Written by "python -m yantra_sim.urdf gantry srdf" from the simulator's own model. Do not edit. -->
+<robot name="yantra_gantry">
+  <group name="arm"><chain base_link="base" tip_link="tool"/></group>
+  <group_state name="home" group="arm"><joint name="x" value="-0.28"/><joint name="y" value="0"/><joint name="z" value="0"/><joint name="wrist" value="0"/></group_state>
+  <group name="gripper"><joint name="finger_left"/><joint name="finger_right"/></group>
+  <group_state name="open" group="gripper"><joint name="finger_left" value="0"/></group_state>
+  <group_state name="closed" group="gripper"><joint name="finger_left" value="0.034"/></group_state>
+  <end_effector name="hand" parent_link="hand" group="gripper" parent_group="arm"/>
+  <disable_collisions link1="base" link2="bridge" reason="Adjacent"/>
+  <disable_collisions link1="base" link2="trolley" reason="Never"/>
+  <disable_collisions link1="base" link2="quill" reason="Never"/>
+  <disable_collisions link1="base" link2="spindle" reason="Never"/>
+  <disable_collisions link1="base" link2="hand" reason="Never"/>
+  <disable_collisions link1="base" link2="finger_left" reason="Never"/>
+  <disable_collisions link1="base" link2="finger_right" reason="Never"/>
+  <disable_collisions link1="bridge" link2="trolley" reason="Adjacent"/>
+  <disable_collisions link1="bridge" link2="quill" reason="Never"/>
+  <disable_collisions link1="bridge" link2="spindle" reason="Never"/>
+  <disable_collisions link1="bridge" link2="hand" reason="Never"/>
+  <disable_collisions link1="bridge" link2="finger_left" reason="Never"/>
+  <disable_collisions link1="bridge" link2="finger_right" reason="Never"/>
+  <disable_collisions link1="trolley" link2="quill" reason="Adjacent"/>
+  <disable_collisions link1="trolley" link2="spindle" reason="Never"/>
+  <disable_collisions link1="trolley" link2="hand" reason="Never"/>
+  <disable_collisions link1="trolley" link2="finger_left" reason="Never"/>
+  <disable_collisions link1="trolley" link2="finger_right" reason="Never"/>
+  <disable_collisions link1="quill" link2="spindle" reason="Adjacent"/>
+  <disable_collisions link1="quill" link2="hand" reason="Never"/>
+  <disable_collisions link1="quill" link2="finger_left" reason="Never"/>
+  <disable_collisions link1="quill" link2="finger_right" reason="Never"/>
+  <disable_collisions link1="spindle" link2="hand" reason="Never"/>
+  <disable_collisions link1="spindle" link2="finger_left" reason="Never"/>
+  <disable_collisions link1="spindle" link2="finger_right" reason="Never"/>
+  <disable_collisions link1="hand" link2="finger_left" reason="Adjacent"/>
+  <disable_collisions link1="hand" link2="finger_right" reason="Adjacent"/>
+  <disable_collisions link1="finger_left" link2="finger_right" reason="Never"/>
+</robot>

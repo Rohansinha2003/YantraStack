@@ -1,0 +1,18 @@
+{
+  "schema": "yantra.driver/v1", "name": "sim-arm", "version": "1.0.0", "publisher": "YantraStack",
+  "description": "A work cell with a six-axis arm, a SCARA or a gantry, simulated with MuJoCo physics.",
+  "runtime": "python", "entrypoint": "driver.py", "protocol": 1, "min_runtime": "0.3.0", "platforms": ["any"],
+  "interfaces": ["SimulatedDevice", "Device", "RoboticArm", "Gripper", "Camera", "Sensor"], "simulated": true,
+  "capabilities": ["arm.*", "gripper.*", "sim.*"],
+  "config": {
+    "model": {"type": "string", "enum": ["six-axis", "scara", "gantry", "urdf"], "help": "Which robot to simulate (six-axis)"},
+    "urdf": {"type": "string", "help": "With model=urdf: path of the robot description"},
+    "tool": {"type": "string", "help": "URDF link that carries the tool (the last one)"},
+    "tool_axis": {"type": "string", "enum": ["z", "x", "-z", "y"], "help": "Direction in which that link points forward (z)"},
+    "gripper": {"type": "boolean", "help": "Attach the built-in parallel gripper to an imported robot (false)"},
+    "position": {"type": "vector3", "unit": "m", "frame": "world", "help": "Where an imported robot stands"},
+    "home": {"type": "numbers", "unit": "1", "help": "Rest position of an imported robot, one number per joint"},
+    "packages": {"type": "string", "help": "Folders searched for package:// meshes, separated by colons"},
+    "speed": {"type": "number", "unit": "1", "min": 0, "max": 20, "help": "Simulation speed; 0 runs as fast as possible (1)"}
+  }
+}

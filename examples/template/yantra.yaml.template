@@ -1,0 +1,14 @@
+schema: yantra.app/v1
+name: {{name}}
+version: 0.1.0
+description: Says hello and reads a sensor once a second.
+publisher: {{publisher}}
+runtime: python
+entrypoint: main.py
+min_runtime: {{version}}
+requires:
+  capabilities: []        # for example [arm.pick_and_place]
+permissions: [devices.read]
+resources: {memory_mb: 128}
+args:
+  count: {type: integer, default: 5, help: How many readings to take}

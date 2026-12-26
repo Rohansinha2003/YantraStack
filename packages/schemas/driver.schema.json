@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "yantra.driver/v1",
+  "title": "driver.json: a driver manifest",
+  "type": "object",
+  "required": ["schema", "name", "version", "publisher", "description", "runtime", "entrypoint", "protocol", "interfaces", "simulated", "capabilities"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "yantra.driver/v1"},
+    "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"},
+    "version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+    "publisher": {"type": "string", "minLength": 1},
+    "description": {"type": "string", "minLength": 1, "maxLength": 400},
+    "runtime": {"enum": ["python", "native"]},
+    "entrypoint": {"type": "string", "pattern": "^(?!/)(?!.*\\.\\.)[\\w./-]+$"},
+    "protocol": {"const": 1, "description": "Driver protocol version."},
+    "min_runtime": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+    "platforms": {"type": "array", "items": {"enum": ["any", "macos-arm64", "macos-x86_64", "linux-arm64", "linux-x86_64"]}},
+    "interfaces": {
+      "type": "array", "minItems": 1,
+      "items": {"enum": ["Device", "Sensor", "Camera", "Motor", "Encoder", "Gripper", "RoboticArm", "MobileBase", "Battery", "IMU", "GPS", "LiDAR", "HumanoidRobot", "SimulatedDevice"]}
+    },
+    "simulated": {"type": "boolean", "description": "True only when no hardware is involved."},
+    "capabilities": {"type": "array", "items": {"type": "string"}, "description": "Every operation it may offer. Patterns such as arm.* are allowed."},
+    "usb": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["vid", "pid"], "additionalProperties": false,
+        "properties": {"vid": {"type": "string", "pattern": "^[0-9a-f]{4}$"}, "pid": {"type": "string", "pattern": "^[0-9a-f]{4}$"}, "name": {"type": "string"}}
+      }
+    },
+    "config": {"type": "object", "additionalProperties": {"$ref": "#/$defs/param"}}
+  },
+  "$defs": {
+    "param": {
+      "type": "object", "required": ["type"], "additionalProperties": false,
+      "properties": {
+        "type": {"enum": ["number", "integer", "boolean", "string", "vector3", "numbers"]},
+        "unit": {"type": "string"}, "frame": {"type": "string"}, "required": {"type": "boolean"}, "help": {"type": "string"},
+        "min": {}, "max": {}, "length": {"type": "integer"}, "enum": {"type": "array"}, "default": {}
+      }
+    }
+  }
+}

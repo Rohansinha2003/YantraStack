@@ -1,0 +1,7 @@
+{
+  "schema": "yantra.driver/v1", "name": "test-rig", "version": "1.0.0", "publisher": "YantraStack tests",
+  "description": "Pretends to be physical hardware so the safety rules can be tested. It moves nothing.",
+  "runtime": "python", "entrypoint": "driver.py", "protocol": 1, "platforms": ["any"], "interfaces": ["Device"],
+  "simulated": false, "capabilities": ["arm.move", "arm.hold", "base.follow_velocity", "io.read"],
+  "config": {"calibrated": {"type": "boolean"}, "mode": {"type": "string"}, "revision": {"type": "string"}}
+}

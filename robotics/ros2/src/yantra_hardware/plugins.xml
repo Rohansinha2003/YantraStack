@@ -1,0 +1,5 @@
+<library path="yantra_hardware">
+  <class name="yantra_hardware/YantraArm" type="yantra_hardware::YantraArm" base_class_type="hardware_interface::SystemInterface">
+    <description>An arm of YantraStack, physical or simulated.</description>
+  </class>
+</library>

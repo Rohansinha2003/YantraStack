@@ -1,0 +1,12 @@
+schema: yantra.app/v1
+name: robot-diagnostics
+version: 1.0.0
+title: Robot Diagnostics
+description: Checks a device's health, sensors and recent tasks, and writes a report.
+publisher: YantraStack
+runtime: python
+entrypoint: main.py
+min_runtime: 0.3.0
+requires: {capabilities: []}
+permissions: [devices.read, tasks.read]
+resources: {memory_mb: 128}

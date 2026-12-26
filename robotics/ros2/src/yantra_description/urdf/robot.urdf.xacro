@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!-- One of the robots in this folder, for example: xacro robot.urdf.xacro robot:=scara control:=true device:=sim-scara-01 -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="yantra">
+  <xacro:arg name="robot" default="six_axis"/>
+  <xacro:arg name="control" default="false"/>
+  <xacro:arg name="device" default="sim-arm-01"/>
+  <xacro:arg name="hardware" default="false"/>
+  <xacro:include filename="$(find yantra_description)/urdf/$(arg robot).urdf"/>
+  <xacro:if value="$(arg control)">
+    <xacro:include filename="$(find yantra_description)/urdf/$(arg robot).control.xacro"/>
+    <xacro:yantra_control device="$(arg device)" hardware="$(arg hardware)"/>
+  </xacro:if>
+</robot>

@@ -1,0 +1,17 @@
+# Pick up an object and put it somewhere else.
+# Give the object by its name or by its centre, and the target as a place or as a point: exactly one of each.
+
+string object_id
+geometry_msgs/PointStamped[<=1] pick
+string destination
+geometry_msgs/PointStamped[<=1] place
+---
+bool success
+string error_code
+string message
+geometry_msgs/PointStamped position    # where the object ended up, as measured by the device
+float64 position_error                 # distance from the target in metres, NaN if the device does not say
+---
+string task
+float32 progress
+string stage

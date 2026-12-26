@@ -1,0 +1,9 @@
+{
+  "schema": "yantra.driver/v1", "name": "computer", "version": "1.0.0", "publisher": "YantraStack",
+  "description": "This computer: load, memory, disk and battery. On Linux also every sensor with a kernel driver, and digital inputs.",
+  "runtime": "python", "entrypoint": "driver.py", "protocol": 1, "min_runtime": "0.3.0", "platforms": ["any"],
+  "interfaces": ["Device", "Sensor", "Battery", "IMU"], "simulated": false, "capabilities": ["led.identify"],
+  "config": {
+    "inputs": {"type": "string", "help": "Digital inputs of a Linux board by the name of their line, for example: door=GPIO17:up, button=GPIO27"}
+  }
+}

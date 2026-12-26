@@ -1,0 +1,14 @@
+schema: yantra.app/v1
+name: warehouse-navigation
+version: 1.0.0
+title: Warehouse Navigation
+description: Drives a mobile robot along a list of stations and reports how each leg went.
+publisher: YantraStack
+runtime: python
+entrypoint: main.py
+min_runtime: 0.3.0
+requires: {capabilities: [base.navigate_to]}
+permissions: [devices.read, tasks.read, "tasks.run:base.navigate_to", tasks.cancel, resources.lease]
+resources: {memory_mb: 192}
+args:
+  route: {type: string, default: "station_a,station_b,dock", help: Stations separated by commas}

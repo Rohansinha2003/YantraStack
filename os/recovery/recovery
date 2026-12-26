@@ -1,0 +1,79 @@
+#!/bin/sh
+# The recovery menu, on the screen or the serial port. It needs only a shell. While it is shown, neither the runtime
+# nor Studio runs, so no machine can be moved from this computer. SSH works as usual.
+base=/opt/yantrastack
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+release() { basename "$(readlink -f "$base/$1" 2>/dev/null)" 2>/dev/null; }
+ask() { printf '\n%s ' "$1"; read -r answer || exit 1; }
+again() { ask "Press Enter to go back to the menu."; }
+
+look() {
+  echo; echo "Releases: $(release current) in use, $(release previous) before it"
+  [ -e /var/lib/yantrastack-system/update.json ] && { printf 'Last update: '; cat /var/lib/yantrastack-system/update.json; }
+  echo; echo "Services with problems:"; systemctl --failed --no-legend --plain | sed 's/^/  /' | head -10
+  echo; echo "Disk:"; df -h / | sed 's/^/  /'
+  echo; echo "Addresses:"; ip -brief address | sed 's/^/  /'
+  echo; echo "Last messages of the runtime and of Studio, from the start before:"
+  journalctl -b -1 -u yantrad -u yantra-api -u yantra-boot -u yantra-health -n 15 --no-pager -o cat 2>/dev/null | cut -c1-200 | sed 's/^/  /'
+}
+
+restore() {
+  set -- /var/lib/yantrastack/backups/*.zip
+  [ -e "$1" ] || { echo "There are no backups."; return; }
+  n=0
+  for file in "$@"; do n=$((n + 1)); echo "  $n  $(basename "$file")"; done
+  ask "Number of the backup to restore, or nothing to leave:"
+  case "$answer" in '' | *[!0-9]*) return ;; esac
+  [ "$answer" -ge 1 ] && [ "$answer" -le $n ] || return
+  shift $((answer - 1))
+  runuser -u yantra -- env YANTRA_HOME=/var/lib/yantrastack "$base/current/python/bin/python" -m yantrastack.cli.main backup restore "$(basename "$1")" --yes
+}
+
+network() {
+  ask "This removes the network settings of YantraStack and asks every cable connection for an automatic address. Go on? (yes/no)"
+  [ "$answer" = yes ] || return
+  rm -f /etc/netplan/60-yantrastack.yaml
+  netplan apply && sleep 5 && ip -brief address
+}
+
+erase() {
+  echo
+  echo "This deletes all devices, tasks, applications, users and backups of YantraStack on this computer,"
+  echo "and its settings. The release and the system stay. It cannot be undone."
+  ask "Type the name of this computer ($(hostname)) to go on:"
+  [ "$answer" = "$(hostname)" ] || { echo "Nothing was deleted."; return; }
+  find /var/lib/yantrastack -mindepth 1 -delete
+  rm -f /etc/yantrastack/service.env /etc/yantrastack/tls.crt /etc/yantrastack/tls.key
+  rm -f /var/lib/yantrastack-system/starts /var/lib/yantrastack-system/pending /var/lib/yantrastack-system/update.json
+  echo "Done. The first setup begins with the next start of this computer."
+}
+
+while true; do
+  printf '\033[2J\033[H'
+  echo "YantraStack recovery on $(hostname)"
+  echo
+  echo "$(cat /run/yantra-recovery 2>/dev/null). The runtime and Studio do not run."
+  cat <<MENU
+
+  1  Look for the problem
+  2  Go back to the release before ($(release previous))
+  3  Restore a backup
+  4  Set the network to automatic
+  5  Delete all data and begin again
+  6  Log in
+  7  Start normally
+  8  Switch off
+MENU
+  ask "Number:"
+  case "$answer" in
+    1) look; again ;;
+    2) /usr/lib/yantrastack/guard rollback "Chosen in the recovery menu"; again ;;
+    3) restore; again ;;
+    4) network; again ;;
+    5) erase; again ;;
+    6) login ;;
+    7) systemctl reboot; sleep 60 ;;
+    8) systemctl poweroff; sleep 60 ;;
+  esac
+done

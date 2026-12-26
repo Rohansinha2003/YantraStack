@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>yantra_manipulation</name>
+  <version>0.3.0</version>
+  <description>ros2_control and MoveIt 2 for arms that run on YantraStack, with a pick-and-place example.</description>
+  <maintainer email="130088585+Rohansinha2003@users.noreply.github.com">YantraStack</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>control_msgs</exec_depend>
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>joint_state_broadcaster</exec_depend>
+  <exec_depend>joint_trajectory_controller</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>moveit_kinematics</exec_depend>
+  <exec_depend>moveit_msgs</exec_depend>
+  <exec_depend>moveit_planners_ompl</exec_depend>
+  <exec_depend>moveit_ros_move_group</exec_depend>
+  <exec_depend>moveit_simple_controller_manager</exec_depend>
+  <exec_depend>parallel_gripper_controller</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>yantra_bridge</exec_depend>
+  <exec_depend>yantra_description</exec_depend>
+  <exec_depend>yantra_hardware</exec_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

@@ -1,0 +1,21 @@
+{
+  "schema": "yantra.driver/v1", "name": "ros2-base", "version": "1.0.0", "publisher": "YantraStack",
+  "description": "A mobile robot that already runs ROS 2: standard topics, Nav2 and cmd_vel. YantraStack cannot tell whether a robot behind ROS topics is real, so it treats every one as hardware.",
+  "runtime": "native", "entrypoint": "run.sh", "protocol": 1, "min_runtime": "0.3.0", "platforms": ["any"],
+  "interfaces": ["Device", "MobileBase", "LiDAR", "IMU", "Battery", "Sensor"], "simulated": false,
+  "capabilities": ["base.navigate_to", "base.follow_velocity"],
+  "config": {
+    "max_speed": {"type": "number", "unit": "m/s", "min": 0.02, "max": 3, "required": true, "help": "Fastest that YantraStack lets it drive"},
+    "max_turn_rate": {"type": "number", "unit": "rad/s", "min": 0.02, "max": 6, "required": true, "help": "Fastest that YantraStack lets it turn"},
+    "radius": {"type": "number", "unit": "m", "min": 0.03, "max": 3, "required": true, "help": "Of the circle around the robot, seen from above"},
+    "calibration": {"type": "string", "help": "Date or number of the last calibration of wheels and sensors. Motion is refused without it"},
+    "places": {"type": "string", "help": "Places on the map with their heading, in metres and radians: dock=0,0,1.57; shelf=2.5,1,0"},
+    "manufacturer": {"type": "string", "help": "Who made the robot"},
+    "model": {"type": "string", "help": "Which robot it is"},
+    "namespace": {"type": "string", "help": "In front of the topics of this robot, for example robot1"},
+    "map_frame": {"type": "string", "help": "Name of the map frame (map)"},
+    "stamped": {"type": "boolean", "help": "Send cmd_vel as TwistStamped. Robots from before 2024 often need false (true)"},
+    "domain_id": {"type": "integer", "unit": "1", "min": 0, "max": 232, "help": "ROS domain of the robot (0)"},
+    "network": {"type": "string", "enum": ["computer", "subnet"], "help": "Look for the robot on this computer, or in the local network (computer)"}
+  }
+}

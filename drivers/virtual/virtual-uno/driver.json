@@ -1,0 +1,7 @@
+{
+  "schema": "yantra.driver/v1", "name": "virtual-uno", "version": "1.0.0", "publisher": "YantraStack",
+  "description": "The real Yantra Micro firmware core, compiled for this computer and reached through a virtual serial port.",
+  "runtime": "python", "entrypoint": "driver.py", "protocol": 1, "min_runtime": "0.3.0", "platforms": ["any"],
+  "interfaces": ["SimulatedDevice", "Device", "Sensor"], "simulated": true, "capabilities": ["led.identify", "sim.inject_fault"],
+  "config": {"firmware": {"type": "string", "help": "Path of yantra-micro-host. Found automatically in a source checkout or installation."}}
+}

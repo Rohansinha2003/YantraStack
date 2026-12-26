@@ -1,0 +1,7 @@
+{
+  "name": "yantrastack",
+  "private": true,
+  "description": "Workspaces of YantraStack: the TypeScript SDK and Yantra Studio.",
+  "workspaces": ["sdk/typescript", "apps/studio"],
+  "engines": { "node": ">=22.12" }
+}

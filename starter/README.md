@@ -10,7 +10,7 @@ You need [Node.js](https://nodejs.org/en/download) 22 or newer. There are no npm
 
 ```sh
 git clone https://github.com/Rohansinha2003/YantraStack.git
-cd YantraStack
+cd YantraStack/starter
 node yantra.mjs demo
 ```
 

@@ -1,0 +1,4 @@
+# How humanoid of yantra_description is wired to the bridge
+/**/yantra_robot:
+  ros__parameters:
+    cameras: front

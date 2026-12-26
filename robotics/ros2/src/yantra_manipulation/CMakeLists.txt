@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.22)
+project(yantra_manipulation NONE)
+find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_python REQUIRED)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+ament_python_install_package(${PROJECT_NAME})
+foreach(node scene pick_and_place)
+  configure_file(node.in ${CMAKE_CURRENT_BINARY_DIR}/${node} @ONLY)
+  install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/${node} DESTINATION lib/${PROJECT_NAME})
+endforeach()
+install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})
+ament_package()
