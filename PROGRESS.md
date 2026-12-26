@@ -11,7 +11,7 @@ One section for each phase, updated when it ends. Test results are copied from r
 | 5 Simulation | done |
 | 6 ROS 2 | done with ROS 2 Jazzy on macOS |
 | 7 AI | done |
-| 8 Operating system | in progress: runtime, sandbox and tests on Ubuntu 24.04; services, first setup and recovery written but not run yet; images open |
+| 8 Operating system | in progress: all Python tests pass on Ubuntu 24.04; a release and an image for ARM virtual machines can be built; the image was not started yet |
 | 9 Production engineering | not started |
 | 10 Advanced robotics | walking robots done in simulation; fleet and adapters open |
 

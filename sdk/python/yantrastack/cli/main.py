@@ -908,7 +908,11 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] == ["__complete"]:
         print("\n".join(complete(parser, argv[1:])))
         return 0
-    a = parser.parse_args(argv)
+    a, rest = parser.parse_known_args(argv)
+    if any("=" not in word or word.startswith("-") for word in rest) or (rest and not hasattr(a, "args")):
+        parser.error(f"unrecognized arguments: {' '.join(rest)}")
+    if rest:  # Python 3.12 does not find NAME=VALUE behind an option by itself
+        a.args = [*a.args, *rest]
     show.as_json = getattr(a, "json", False)
     if getattr(a, "home", None):
         os.environ["YANTRA_HOME"] = str(Path(a.home).expanduser().resolve())

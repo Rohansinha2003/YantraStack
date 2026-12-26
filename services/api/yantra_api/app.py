@@ -35,6 +35,7 @@ class Settings:
     home: Path
     database_url: str = ""
     hosts: set[str] = field(default_factory=lambda: {"127.0.0.1", "localhost", "::1"})
+    any_address: bool = False  # listening on every address, so each of them is a right name for this service
     origins: set[str] = field(default_factory=set)  # only for developing Studio on another port
     studio: Path | None = None
 

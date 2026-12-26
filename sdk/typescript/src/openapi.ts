@@ -1386,7 +1386,8 @@ export interface paths {
         put?: never;
         /**
          * Install update
-         * @description Upload a signed release (.yup). It is used after the next restart.
+         * @description Upload a signed release (.yup). On a computer that YantraStack manages, it is installed, started and checked at once,
+         *     and undone if it does not work. Otherwise it is used after the next restart.
          */
         post: operations["install_update"];
         delete?: never;
@@ -1404,7 +1405,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Roll back update */
+        /**
+         * Roll back update
+         * @description Go back to the release before.
+         */
         post: operations["roll_back_update"];
         delete?: never;
         options?: never;
@@ -2217,6 +2221,19 @@ export interface components {
             speed_mbps: number | null;
             /** Up */
             up: boolean;
+        };
+        /** LastUpdate */
+        LastUpdate: {
+            /** At */
+            at: number;
+            /** Error */
+            error: string | null;
+            /** Now */
+            now: string | null;
+            /** Ok */
+            ok: boolean;
+            /** Version */
+            version: string | null;
         };
         /** Lease */
         Lease: {
@@ -3154,16 +3171,33 @@ export interface components {
             /** To State */
             to_state: string;
         };
+        /** UpdateStarted */
+        UpdateStarted: {
+            /** Previous */
+            previous: string | null;
+            /** Version */
+            version: string | null;
+            /** Working */
+            working: boolean;
+        };
         /** UpdatesOut */
         UpdatesOut: {
             /** Current */
             current: string | null;
+            last: components["schemas"]["LastUpdate"] | null;
+            /** Managed */
+            managed: boolean;
             /** Previous */
             previous: string | null;
             /** Source Checkout */
             source_checkout: boolean;
             /** Version */
             version: string;
+            /**
+             * Working
+             * @default false
+             */
+            working: boolean;
         };
         /** UserOut */
         UserOut: {
@@ -5574,9 +5608,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["UpdateStarted"];
                 };
             };
         };
@@ -5596,9 +5628,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["UpdateStarted"];
                 };
             };
         };

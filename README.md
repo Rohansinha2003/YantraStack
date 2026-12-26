@@ -64,8 +64,9 @@ The same program works with `sim-scara-01`. A machine that cannot do what is ask
 
 | | |
 |---|---|
-| Works, tested on macOS | runtime, drivers, SDKs, API, Studio, simulation, ROS 2, vision and language |
-| Being built | operation as a system: services, first setup, updates that undo themselves, recovery, images for Raspberry Pi 5 and PCs; the same tests on Linux |
+| Works, tested on macOS and Ubuntu 24.04 | runtime, drivers, SDKs for Python and C++, API, simulation, vision and language |
+| Works, tested on macOS | Studio, the SDK for TypeScript, ROS 2 |
+| Being built, not usable yet | operation as a system: services, first setup, updates that undo themselves, recovery, images for Raspberry Pi 5 and PCs |
 | Not started | fleet management, manufacturers' robots, continuous integration, containers, reference documentation |
 | Compiled, never run on the real thing | firmware for Uno, Nano, Mega, ESP32 and STM32; driver for a physical ROS 2 base |
 | Tested only with stand-ins | external language models |

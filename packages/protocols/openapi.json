@@ -1426,6 +1426,60 @@
         "title": "Interface",
         "type": "object"
       },
+      "LastUpdate": {
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "now": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Now"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "version",
+          "now",
+          "ok",
+          "error",
+          "at"
+        ],
+        "title": "LastUpdate",
+        "type": "object"
+      },
       "Lease": {
         "additionalProperties": false,
         "properties": {
@@ -3693,6 +3747,43 @@
         "title": "Transition",
         "type": "object"
       },
+      "UpdateStarted": {
+        "properties": {
+          "previous": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "working": {
+            "title": "Working",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version",
+          "previous",
+          "working"
+        ],
+        "title": "UpdateStarted",
+        "type": "object"
+      },
       "UpdatesOut": {
         "properties": {
           "current": {
@@ -3705,6 +3796,20 @@
               }
             ],
             "title": "Current"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastUpdate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "managed": {
+            "title": "Managed",
+            "type": "boolean"
           },
           "previous": {
             "anyOf": [
@@ -3724,13 +3829,21 @@
           "version": {
             "title": "Version",
             "type": "string"
+          },
+          "working": {
+            "default": false,
+            "title": "Working",
+            "type": "boolean"
           }
         },
         "required": [
           "version",
           "source_checkout",
+          "managed",
+          "working",
           "current",
-          "previous"
+          "previous",
+          "last"
         ],
         "title": "UpdatesOut",
         "type": "object"
@@ -7162,16 +7275,14 @@
         ]
       },
       "post": {
-        "description": "Upload a signed release (.yup). It is used after the next restart.",
+        "description": "Upload a signed release (.yup). On a computer that YantraStack manages, it is installed, started and checked at once,\nand undone if it does not work. Otherwise it is used after the next restart.",
         "operationId": "install_update",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Install Update",
-                  "type": "object"
+                  "$ref": "#/components/schemas/UpdateStarted"
                 }
               }
             },
@@ -7186,15 +7297,14 @@
     },
     "/api/v1/system/updates/rollback": {
       "post": {
+        "description": "Go back to the release before.",
         "operationId": "roll_back_update",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Roll Back Update",
-                  "type": "object"
+                  "$ref": "#/components/schemas/UpdateStarted"
                 }
               }
             },

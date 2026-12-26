@@ -727,8 +727,25 @@ class BackupOut(Out):
     version: str
 
 
+class LastUpdate(Out):
+    version: str | None
+    now: str | None
+    ok: bool
+    error: str | None
+    at: int
+
+
 class UpdatesOut(Out):
     version: str
     source_checkout: bool
+    managed: bool  # the system installs, restarts and checks by itself
+    working: bool = False
     current: str | None = None
     previous: str | None = None
+    last: LastUpdate | None = None
+
+
+class UpdateStarted(Out):
+    version: str | None
+    previous: str | None = None
+    working: bool

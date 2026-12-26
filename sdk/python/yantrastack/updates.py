@@ -40,15 +40,19 @@ def target_name() -> str:
     return f"{'macos' if sys.platform == 'darwin' else 'linux'}-{machine}"
 
 
+def _python() -> str:
+    return f"{sys.version_info.major}.{sys.version_info.minor}"
+
+
 def prefix() -> Path:
     if is_checkout():
         raise UpdateError("SOURCE_CHECKOUT", "This is a source checkout. Update it with git, then run: make build")
     return root().resolve().parent.parent
 
 
-def pack(archive: Path, version: str, output: Path, key: str) -> Path:
+def pack(archive: Path, version: str, output: Path, key: str, *, target: str = "", python: str = "") -> Path:
     data = archive.read_bytes()
-    manifest = json.dumps({"schema": "yantra.release/v1", "version": version, "target": target_name(), "sha256": hashlib.sha256(data).hexdigest()}, sort_keys=True).encode()
+    manifest = json.dumps({"schema": "yantra.release/v1", "version": version, "target": target or target_name(), "python": python or _python(), "sha256": hashlib.sha256(data).hexdigest()}, sort_keys=True).encode()
     with zipfile.ZipFile(output, "w", zipfile.ZIP_STORED) as z:
         for name, content in (("MANIFEST.json", manifest), ("SIGNATURE.json", json.dumps(packaging.sign(manifest, packaging.load_key(key))).encode()), ("release.tar.gz", data)):
             z.writestr(zipfile.ZipInfo(name, (2020, 1, 1, 0, 0, 0)), content)
@@ -69,6 +73,8 @@ def check(path: Path, home: Path | None = None) -> tuple[dict[str, Any], bytes]:
         raise UpdateError("INVALID_UPDATE", "The update was damaged or changed after it was signed.")
     if info["target"] != target_name():
         raise UpdateError("WRONG_TARGET", f"This update is for {info['target']}, but this computer is {target_name()}.")
+    if info["python"] != _python():
+        raise UpdateError("WRONG_TARGET", f"This update needs Python {info['python']}, and this computer uses {_python()}.")
     return info, data
 
 

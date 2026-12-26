@@ -41,7 +41,8 @@ def main() -> None:
     home = home_dir()
     (home / "run").mkdir(parents=True, exist_ok=True, mode=0o700)
     settings = Settings(home, origins=set(filter(None, os.environ.get("YANTRA_DEV_ORIGIN", "").split(","))))
-    settings.hosts |= set(a.allow_host) | ({a.host} if not a.host.startswith("0.") else set())
+    settings.any_address = a.host in ("0.0.0.0", "::")  # noqa: S104 - refused above without encryption
+    settings.hosts |= set(a.allow_host) | (set() if settings.any_address else {a.host})
     app = create_app(settings)
     tracing = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
     if tracing:

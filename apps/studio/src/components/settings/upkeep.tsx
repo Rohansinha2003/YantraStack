@@ -16,16 +16,23 @@ import { capital, plain } from "@/lib/words";
 import { AdminsOnly, Restart, Row, RuntimeSettings, Section } from "./parts.tsx";
 
 export function Updates() {
-  const admin = useCan("admin"), state = useQuery({ queryKey: ["updates"], queryFn: () => yantra.get("/api/v1/system/updates") }), file = useRef<HTMLInputElement>(null);
-  const install = useAction((f: File) => send<{ version: string }>("/api/v1/system/updates", f), { stale: ["updates"], done: (d) => `Version ${d.version} is ready. It is used after a restart of this service` });
-  const back = useAction(() => yantra.post("/api/v1/system/updates/rollback"), { stale: ["updates"], done: "The version before is used after a restart of this service" });
+  // While a release is installed the service restarts, so some of these questions get no answer.
+  const state = useQuery({ queryKey: ["updates"], queryFn: () => yantra.get("/api/v1/system/updates"), refetchInterval: (q) => q.state.data?.working ? 2000 : false, retry: false });
+  const admin = useCan("admin"), file = useRef<HTMLInputElement>(null), opened = useRef("");
+  if (state.data && !opened.current) opened.current = state.data.version;
+  const done = (d: Schemas["UpdateStarted"]) => d.working ? `Version ${d.version} is being installed and checked` : `Version ${d.version} is ready. It is used after a restart of this service`;
+  const install = useAction((f: File) => send<Schemas["UpdateStarted"]>("/api/v1/system/updates", f), { stale: ["updates"], done });
+  const back = useAction(() => yantra.post("/api/v1/system/updates/rollback"), { stale: ["updates"], done });
   return (
     <Loaded query={state} what="The version">{(s) => (
       <>
-        <Section title="Version"><Facts items={[["Running", <span key="v" className="font-mono text-xs">{s.version}</span>], ["Installed as", s.source_checkout ? "Source code in a folder" : "Signed release"], ...(s.source_checkout ? [] : [["Version before", s.previous ?? "None is kept"] as [string, string]])]} /></Section>
-        {s.source_checkout ? <Section title="Update" note="This installation runs from its source code. Update it in a terminal."><Code>{"git pull\nmake build\nyantra stop && yantra studio"}</Code></Section> : admin && (
+        <Section title="Version"><Facts items={[["Running", <span key="v" className="font-mono text-xs">{s.version}</span>], ["Installed as", s.source_checkout ? "Source code in a folder" : "Signed release"], ...(s.source_checkout ? [] : [["Version before", s.previous ?? "None is kept"] as [string, string]]), ...(s.last ? [["Last update", s.last.ok ? `Version ${s.last.version} worked, ${moment(s.last.at)}` : `${s.last.version ? `Version ${s.last.version}` : "The release"} was not used, ${moment(s.last.at)}`] as [string, string]] : [])]} /></Section>
+        {s.working && <Note>A release is being installed. The runtime and Studio restart, and both are checked. If something does not work, the version before is put back.</Note>}
+        {!s.working && s.last && !s.last.ok && <Note tone="warn" title={`Version ${s.last.now ?? s.version} is still in use`}>{s.last.error}</Note>}
+        {s.version !== opened.current && <Note>Version {s.version} is in use now, and this page still comes from {opened.current}. <Button size="sm" onClick={() => location.reload()}>Load the page again</Button></Note>}
+        {s.working ? null : s.source_checkout ? <Section title="Update" note="This installation runs from its source code. Update it in a terminal."><Code>{"git pull\nmake build\nyantra stop && yantra studio"}</Code></Section> : admin && (
           <Section title="Update" note="Nothing is downloaded by itself. A release is a file that ends in .yup, signed by its publisher. A file with a wrong signature is refused.">
-            <Row label="Install a release" help="The version before is kept, so that you can go back."><input ref={file} type="file" accept=".yup" hidden aria-label="Release file" onChange={(e) => { const f = e.target.files?.[0]; if (f) install.mutate(f); e.target.value = ""; }} /><Button busy={install.isPending} onClick={() => file.current?.click()}><Upload aria-hidden />Choose a file</Button></Row>
+            <Row label="Install a release" help={s.managed ? "It is checked after the restart. If it does not work, the version before is put back with its data." : "The version before is kept, so that you can go back."}><input ref={file} type="file" accept=".yup" hidden aria-label="Release file" onChange={(e) => { const f = e.target.files?.[0]; if (f) install.mutate(f); e.target.value = ""; }} /><Button busy={install.isPending} onClick={() => file.current?.click()}><Upload aria-hidden />Choose a file</Button></Row>
             {s.previous && <Row label={`Go back to ${s.previous}`} help="If the new version causes trouble."><Button busy={back.isPending} onClick={() => back.mutate()}><RotateCcw aria-hidden />Go back</Button></Row>}
           </Section>
         )}

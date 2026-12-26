@@ -7,20 +7,25 @@ does not are in os/recovery/guard and os/recovery/recovery, which need only a sh
 
 from __future__ import annotations
 
+import contextlib
 import datetime
+import fcntl
 import getpass
 import http.client
 import ipaddress
 import json
 import os
 import pwd
+import select
 import shutil
+import signal
 import ssl
 import subprocess
 import sys
+import termios
 import time
 import zoneinfo
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -271,6 +276,79 @@ def ask() -> Json:
     return plan
 
 
+def ask_everywhere() -> tuple[Json, Path]:
+    """Ask on the screen and on every serial port that is a console. The first complete answer counts."""
+    with contextlib.suppress(OSError):  # keep the messages of the system out of the questions
+        Path("/proc/sys/kernel/printk").write_text("3 4 1 3")
+        os.kill(1, getattr(signal, "SIGRTMIN", 34) + 21)  # systemd: no more status messages on the console
+    consoles = [Path("/dev") / name for name in Path("/sys/class/tty/console/active").read_text().split()] or [Path("/dev/console")]
+    waiting: dict[int, tuple[Path, int]] = {}
+
+    def start(console: Path) -> None:
+        answer, given = os.pipe()
+        child = os.fork()
+        if child == 0:
+            try:
+                os.setsid()
+                tty = os.open(console, os.O_RDWR)
+                fcntl.ioctl(tty, termios.TIOCSCTTY, 1)
+                for fd in (0, 1, 2):
+                    os.dup2(tty, fd)
+                sys.stdin, sys.stdout = open(0, closefd=False), open(1, "w", buffering=1, closefd=False)  # noqa: SIM115
+                os.write(given, json.dumps(ask()).encode())
+                os._exit(0)
+            except BaseException:
+                time.sleep(2)
+                os._exit(1)
+        os.close(given)
+        waiting[answer] = (console, child)
+
+    for console in consoles:
+        start(console)
+    while True:
+        for answer in select.select(list(waiting), [], [])[0]:
+            console, child = waiting.pop(answer)
+            with open(answer, "rb") as f:
+                text = f.read()
+            os.waitpid(child, 0)
+            if not text:  # nobody there, or Ctrl-C
+                start(console)
+                continue
+            for other in list(waiting):
+                os.kill(waiting[other][1], signal.SIGKILL)
+                os.waitpid(waiting[other][1], 0)
+                os.close(other)
+            return json.loads(text), console
+
+
+@contextlib.contextmanager
+def prepared() -> Iterator[Path | None]:
+    """A setup file on the boot partition or on a USB stick, if there is one."""
+    def look(folder: Path) -> Path | None:
+        return next((p for p in (folder / "yantra-setup.json", folder / "yantra-setup.json.txt") if p.is_file()), None)
+
+    for folder in BOOT:
+        if path := look(folder):
+            yield path
+            return
+    run("udevadm", "settle", "--timeout=10", check=False)
+    disks = json.loads(run("lsblk", "--json", "--list", "--output", "PATH,FSTYPE,MOUNTPOINT"))["blockdevices"]
+    stick = Path("/run/yantra-stick")
+    for disk in disks:
+        if disk["fstype"] not in ("vfat", "exfat") or disk["mountpoint"]:
+            continue
+        stick.mkdir(exist_ok=True)
+        if subprocess.run(["mount", "-o", "nosuid,nodev,noexec", disk["path"], str(stick)], capture_output=True).returncode:
+            continue
+        try:
+            if path := look(stick):
+                yield path
+                return
+        finally:
+            run("umount", stick, check=False)
+    yield None
+
+
 def first_start() -> None:
     """Runs at every start. Does something only until the setup is done, and when the certificate runs out."""
     need_root()
@@ -279,26 +357,31 @@ def first_start() -> None:
         if certificate(name):
             write(ISSUE, greeting(name, EVERYWHERE in (SETTINGS / "service.env").read_text()))
         return
-    for folder in BOOT:
-        for path in (folder / "yantra-setup.json", folder / "yantra-setup.json.txt"):
-            if path.is_file():
-                try:
-                    set_up(json.loads(path.read_text()))
-                except (YantraError, ValueError, OSError) as exc:
-                    (folder / "yantra-setup-error.txt").write_text(f"The setup did not work: {exc}\nCorrect {path.name} and start the computer again.\n")
-                    print(f"The setup did not work: {exc}", flush=True)
-                    raise SystemExit(1) from None
-                path.write_bytes(b"\0" * path.stat().st_size)
+    with prepared() as path:
+        if path:
+            failed = path.with_name("yantra-setup-error.txt")
+            try:
+                set_up(json.loads(path.read_text()))
+            except (YantraError, ValueError, OSError) as exc:
+                failed.write_text(f"The setup did not work: {exc}\nCorrect {path.name} and start the computer again.\n")
+                print(f"The setup did not work: {exc}", flush=True)
+            else:
+                path.write_bytes(b"\0" * path.stat().st_size)  # it holds a password
                 os.sync()
                 path.unlink()
-                (folder / "yantra-setup-error.txt").unlink(missing_ok=True)
+                failed.unlink(missing_ok=True)
                 return
     while True:
-        try:
-            return set_up(ask())
-        except (YantraError, EOFError) as exc:
-            print(f"\nThat did not work: {exc}\nOnce more, from the beginning.\n", flush=True)
-            time.sleep(2)
+        plan, console = ask_everywhere()
+        with console.open("w") as screen:
+            def say(text: str, screen: Any = screen) -> None:
+                print(text, file=screen, flush=True)
+            try:
+                set_up(plan, say)
+                time.sleep(5)  # the login prompt clears the screen
+                return
+            except (YantraError, OSError) as exc:
+                say(f"\nThat did not work: {exc}\nOnce more, from the beginning.")
 
 
 # --- Health ---

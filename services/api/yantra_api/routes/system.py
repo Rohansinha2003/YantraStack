@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from sqlalchemy import select
 from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
-from yantrastack import __version__, backup, updates
+from yantrastack import __version__, backup, machine, updates
 from yantrastack.cli import service
 from yantrastack.errors import ConnectionFailed, YantraError
 from yantrastack.paths import is_checkout
@@ -42,6 +42,7 @@ from ..schemas import (
     StorageOut,
     SystemOut,
     UpdatesOut,
+    UpdateStarted,
 )
 from ..web import Admin, Who
 from .common import Shared
@@ -300,30 +301,55 @@ def note(shared: Any, who: Any, action: str, target: str, details: dict[str, Any
 @router.get("/system/updates", response_model=UpdatesOut)
 def get_updates(who: Who, shared: Shared) -> Any:
     """The installed version, and the one that can be gone back to. Nothing is downloaded."""
-    return {"version": __version__, "source_checkout": is_checkout(), **({} if is_checkout() else updates.state())}
+    managed = machine.managed()
+    out = {"version": __version__, "source_checkout": is_checkout(), "managed": managed, **({} if is_checkout() else updates.state())}
+    return {**out, "last": machine.last_update(), "working": machine.requested(shared.settings.home)} if managed else out
 
 
-@router.post("/system/updates")
-async def install_update(request: Request, who: Admin, shared: Shared) -> dict[str, Any]:
-    """Upload a signed release (.yup). It is used after the next restart."""
+@router.post("/system/updates", response_model=UpdateStarted)
+async def install_update(request: Request, who: Admin, shared: Shared) -> Any:
+    """Upload a signed release (.yup). On a computer that YantraStack manages, it is installed, started and checked at once,
+    and undone if it does not work. Otherwise it is used after the next restart."""
     if is_checkout():
         raise AccessError("SOURCE_CHECKOUT", "This installation runs from a source checkout. Update it with git, then: make build")
     path = await save(request, shared.settings.home / "tmp", ".yup")
     try:
+        if machine.managed():
+            info, _ = await run_in_threadpool(updates.check, path, machine.SETTINGS)  # the updater checks again, as root
+            _no_motion(shared)
+            await run_in_threadpool(note, shared, who, "updates.install", info["version"])
+            await run_in_threadpool(machine.request_update, shared.settings.home, path)
+            return {"version": info["version"], "previous": updates.state()["current"], "working": True}
         done = await run_in_threadpool(updates.install, path)
     finally:
         path.unlink(missing_ok=True)
     await run_in_threadpool(note, shared, who, "updates.install", done["version"])
-    return done
+    return {**done, "working": False}
 
 
-@router.post("/system/updates/rollback")
-def roll_back_update(who: Admin, shared: Shared) -> dict[str, Any]:
+@router.post("/system/updates/rollback", response_model=UpdateStarted)
+def roll_back_update(who: Admin, shared: Shared) -> Any:
+    """Go back to the release before."""
     if is_checkout():
         raise AccessError("SOURCE_CHECKOUT", "This installation runs from a source checkout. Use git to go back.")
+    if machine.managed():
+        there = updates.state()["previous"]
+        if not there:
+            raise updates.UpdateError("NO_OLDER_VERSION", "There is no previous release to go back to.")
+        _no_motion(shared)
+        note(shared, who, "updates.rollback", there)
+        machine.request_update(shared.settings.home, None)
+        return {"version": there, "working": True}
     done = updates.rollback()
     note(shared, who, "updates.rollback", str(done))
-    return dict(done)
+    return {**done, "working": False}
+
+
+def _no_motion(shared: Any) -> None:
+    if machine.requested(shared.settings.home):
+        raise YantraError("BUSY", "An update is being installed already.")
+    if why := machine.busy():
+        raise YantraError("BUSY", why)
 
 
 # --- Metrics ---
