@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fast DDS on macOS: only this computer, and only UDP. scripts/ros2.sh uses this file there.
+
+     Its shared memory is a file on macOS. When a program is killed, that file stays locked, and every later program
+     that opens the same port waits for ever. ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST always switches it on, so the
+     same range is described here without it. Messages fit into the datagrams of macOS (net.inet.udp.maxdgram). -->
+<dds xmlns="http://www.eprosima.com">
+  <profiles>
+    <transport_descriptors>
+      <transport_descriptor>
+        <transport_id>loopback</transport_id>
+        <type>UDPv4</type>
+        <sendBufferSize>1048576</sendBufferSize>
+        <receiveBufferSize>4194304</receiveBufferSize>
+        <maxMessageSize>8192</maxMessageSize>
+        <maxInitialPeersRange>60</maxInitialPeersRange>
+        <interfaceWhiteList><address>127.0.0.1</address></interfaceWhiteList>
+      </transport_descriptor>
+    </transport_descriptors>
+    <participant profile_name="this_computer" is_default_profile="true">
+      <rtps>
+        <builtin>
+          <metatrafficUnicastLocatorList><locator/></metatrafficUnicastLocatorList>
+          <initialPeersList><locator><udpv4><address>127.0.0.1</address></udpv4></locator></initialPeersList>
+        </builtin>
+        <userTransports><transport_id>loopback</transport_id></userTransports>
+        <useBuiltinTransports>false</useBuiltinTransports>
+      </rtps>
+    </participant>
+  </profiles>
+</dds>

@@ -1,0 +1,4 @@
+#!@Python3_EXECUTABLE@
+from yantra_navigation.@node@ import main
+
+main()

@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>yantra_hardware</name>
+  <version>0.3.0</version>
+  <description>Arms of YantraStack behind ros2_control.</description>
+  <maintainer email="130088585+Rohansinha2003@users.noreply.github.com">YantraStack</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>hardware_interface</depend>
+  <depend>pluginlib</depend>
+  <depend>rclcpp</depend>
+  <depend>rclcpp_lifecycle</depend>
+  <depend>yantra_sdk</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

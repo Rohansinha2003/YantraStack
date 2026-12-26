@@ -1,0 +1,15 @@
+schema: yantra.app/v1
+name: battery-monitor
+version: 1.0.0
+title: Battery Monitor
+description: Watches a robot's battery, estimates the time left and warns before it runs low.
+publisher: YantraStack
+runtime: python
+entrypoint: main.py
+min_runtime: 0.3.0
+requires: {capabilities: [], interfaces: [Battery]}
+permissions: [devices.read]
+resources: {memory_mb: 128}
+args:
+  seconds: {type: number, default: 0, help: "How long to run; 0 means until stopped"}
+  low: {type: number, default: 25, help: Warn below this charge in percent}

@@ -1,0 +1,26 @@
+# Written by "python -m yantra_sim.urdf gantry controllers" from the simulator's own model. Do not edit.
+/**/controller_manager:
+  ros__parameters:
+    update_rate: 50
+    joint_state_broadcaster: {type: joint_state_broadcaster/JointStateBroadcaster}
+    arm_controller: {type: joint_trajectory_controller/JointTrajectoryController}
+    gripper_controller: {type: parallel_gripper_action_controller/GripperActionController}
+/**/arm_controller:
+  ros__parameters:
+    joints: ["x", "y", "z", "wrist"]
+    command_interfaces: [position]
+    state_interfaces: [position, velocity]
+    constraints:
+      stopped_velocity_tolerance: 0.03
+      goal_time: 1.0
+      "x": {goal: 0.01}
+      "y": {goal: 0.01}
+      "z": {goal: 0.01}
+      "wrist": {goal: 0.01}
+/**/gripper_controller:
+  ros__parameters:
+    joint: finger_left
+    goal_tolerance: 0.0015
+    allow_stalling: true  # fingers that have closed on an object do not get any further
+    stall_timeout: 0.4
+    stall_velocity_threshold: 0.002

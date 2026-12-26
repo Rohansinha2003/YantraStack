@@ -1,0 +1,46 @@
+[Unit]
+Description=YantraStack runtime
+Documentation=file:/opt/yantrastack/current/docs/operating-system.md
+After=yantra-boot.service network.target
+ConditionPathExists=!/run/yantra-recovery
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=yantra
+Group=yantra
+Environment=YANTRA_HOME=/var/lib/yantrastack
+ExecStart=/opt/yantrastack/current/bin/yantrad --foreground --home /var/lib/yantrastack --drivers /opt/yantrastack/current/drivers --drivers /var/lib/yantrastack/drivers
+ExecStartPost=/opt/yantrastack/current/python/bin/python -m yantrastack.cli.main system provision
+# The runtime reports from its event loop. If it hangs, it is ended and started again; no task is repeated.
+WatchdogSec=20
+TimeoutStartSec=40
+TimeoutStopSec=20
+KillMode=mixed
+Restart=on-failure
+RestartSec=2
+# An application that needs too much memory is ended by itself, not together with the runtime.
+OOMPolicy=continue
+MemoryHigh=80%
+TasksMax=1024
+LimitNOFILE=8192
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/yantrastack
+ProtectHome=yes
+PrivateTmp=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictRealtime=yes
+CapabilityBoundingSet=
+UMask=0077
+# Not set, because applications could not get their own sandbox then: RestrictNamespaces, ProtectProc,
+# ProtectKernelTunables, ProtectKernelLogs, ProtectControlGroups.
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+{
+  "schema": "yantra.driver/v1", "name": "yantra-micro", "version": "1.0.0", "publisher": "YantraStack",
+  "description": "Boards running Yantra Micro firmware over USB serial.",
+  "runtime": "python", "entrypoint": "driver.py", "protocol": 1, "min_runtime": "0.3.0", "platforms": ["any"],
+  "interfaces": ["Device", "Sensor"], "simulated": false, "capabilities": ["led.identify"],
+  "usb": [
+    {"vid": "2341", "pid": "0043", "name": "Arduino Uno R3"}, {"vid": "2341", "pid": "0001", "name": "Arduino Uno"},
+    {"vid": "2341", "pid": "0042", "name": "Arduino Mega 2560"}, {"vid": "1a86", "pid": "7523", "name": "Board with a CH340 serial chip"},
+    {"vid": "10c4", "pid": "ea60", "name": "Board with a CP210x serial chip"}, {"vid": "0483", "pid": "374b", "name": "ST Nucleo"}
+  ],
+  "config": {
+    "port": {"type": "string", "required": true, "help": "Serial port, for example /dev/cu.usbmodem1101 or /dev/ttyACM0"},
+    "baud": {"type": "integer", "unit": "1", "min": 9600, "max": 1000000, "help": "Line speed (115200)"}
+  }
+}

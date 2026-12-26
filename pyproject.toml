@@ -1,0 +1,71 @@
+[project]
+name = "yantrastack"
+version = "0.3.0"
+description = "YantraStack: run the same robot application on different machines."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+  "pyyaml>=6.0",
+  "pyserial>=3.5",
+  "psutil>=6.0",
+  "cryptography>=43",
+]
+
+[project.optional-dependencies]
+api = ["fastapi>=0.115", "uvicorn>=0.30", "websockets>=13", "sqlalchemy>=2.0", "alembic>=1.13", "grpcio>=1.66", "protobuf>=5", "python-multipart>=0.0.9"]
+sim = ["mujoco>=3.2", "numpy>=2.0"]
+ai = ["numpy>=2.0", "opencv-python-headless>=4.10", "onnxruntime>=1.19"]
+claude = ["anthropic>=2.0"]
+pi = ["gpiod>=2.2; sys_platform == 'linux'"]
+postgres = ["psycopg[binary]>=3.2"]
+tracing = ["opentelemetry-sdk>=1.27", "opentelemetry-exporter-otlp-proto-http>=1.27", "opentelemetry-instrumentation-fastapi>=0.48b0"]
+dev = ["pytest-xdist>=3.8", "pytest>=8", "httpx2>=2.0", "grpcio-tools>=1.66", "ruff>=0.6", "mypy>=1.11", "types-PyYAML", "cmake>=3.28", "ninja>=1.11", "shellcheck-py>=0.10"]
+firmware = ["platformio>=6.1"]
+
+[project.scripts]
+yantra = "yantrastack.cli.main:main"
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["sdk/python", "services/api", "simulation/mujoco", "ai"]
+include = ["yantrastack*", "yantra_api*", "yantra_sim*", "yantra_ai*"]
+
+[tool.setuptools.package-data]
+"*" = ["*.json", "*.xml", "*.urdf", "*.yaml", "*.ini", "*.mako", "py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-q --strict-markers"
+markers = ["postgres: needs a local PostgreSQL server binary", "slow: takes more than ten seconds"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["starter", "third_party", "services/api/yantra_api/grpc_gen"]
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
+ignore = ["S101", "S603", "S607", "RUF001", "RUF002", "RUF003", "SIM105", "SIM117", "E501", "RUF005"]
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+warn_return_any = false
+mypy_path = "sdk/python:simulation/mujoco:services/api:ai"
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = "yantra_api.grpc_gen.*"
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+module = "yantra_api.grpc_server"
+disallow_subclassing_any = false
+disallow_untyped_calls = false

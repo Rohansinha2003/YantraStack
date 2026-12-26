@@ -1,0 +1,11 @@
+# The API may only leave a file here. This service runs as root, checks the signature against the keys in
+# /etc/yantrastack/keys, installs, and goes back to the release before if the new one does not work.
+[Unit]
+Description=Install a YantraStack update
+Documentation=file:/opt/yantrastack/current/docs/operating-system.md
+After=yantra-health.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/yantrastack/current/python/bin/python -m yantrastack.cli.main system update
+TimeoutStartSec=900

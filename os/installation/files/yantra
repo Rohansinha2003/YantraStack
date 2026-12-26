@@ -1,0 +1,30 @@
+#!/bin/sh
+# The command line of an installed YantraStack. It works on the data of the services, so it runs as their user.
+# What changes the computer itself needs root: yantra setup, yantra update FILE.
+program=/opt/yantrastack/current/python/bin/yantra
+export YANTRA_HOME=/var/lib/yantrastack
+case "$1" in
+  setup) needs_root=1 ;;
+  update) [ -n "$2" ] && case "$2" in -*) ;; *) needs_root=1 ;; esac ;;
+esac
+if [ -n "$needs_root" ]; then
+  [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+  exec "$program" "$@"
+fi
+[ "$(id -un)" = yantra ] && exec "$program" "$@"
+
+# Files that the services may not read, such as those in your home folder, are handed over as a copy.
+copies=
+for argument in "$@"; do
+  shift
+  if [ -e "$argument" ] && ! sudo -n -u yantra "$program" system readable "$argument" 2>/dev/null; then
+    [ -n "$copies" ] || { copies="$(mktemp -d /tmp/yantra.XXXXXX)" && chmod 755 "$copies"; }
+    cp -R "$argument" "$copies/" && chmod -R a+rX "$copies" && argument="$copies/$(basename "$argument")"
+  fi
+  set -- "$@" "$argument"
+done
+[ -n "$copies" ] || exec sudo -u yantra "$program" "$@"
+sudo -u yantra "$program" "$@"
+status=$?
+rm -rf "$copies"
+exit $status

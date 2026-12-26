@@ -1,0 +1,6 @@
+{
+  "schema": "yantra.driver/v1", "name": "minimal", "version": "1.0.0", "publisher": "YantraStack tests",
+  "description": "Keeps the promises of its interfaces and offers nothing else, so that applications which expect more are found.",
+  "runtime": "python", "entrypoint": "driver.py", "protocol": 1, "platforms": ["any"], "simulated": true, "capabilities": [],
+  "interfaces": ["SimulatedDevice", "Device", "Sensor", "Battery", "IMU", "GPS", "Encoder", "LiDAR", "Camera"]
+}

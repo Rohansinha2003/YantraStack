@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch for a YantraStack update that was uploaded in Studio
+ConditionPathExists=!/run/yantra-recovery
+
+[Path]
+PathExists=/var/lib/yantrastack/updates/request.json
+Unit=yantra-update.service
+
+[Install]
+WantedBy=multi-user.target

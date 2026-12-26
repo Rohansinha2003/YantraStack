@@ -1,0 +1,5 @@
+# How rover of yantra_description is wired to the bridge
+/**/yantra_robot:
+  ros__parameters:
+    wheel_joints: left=wheel_left right=wheel_right
+    cameras: front

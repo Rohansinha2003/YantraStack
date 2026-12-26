@@ -1,0 +1,10 @@
+# Ask the device whether it can do something. Nothing moves.
+
+string capability         # for example arm.move_to
+string arguments_json     # for example {"target": {"value": [0.1, 0.2, 0.1], "unit": "m", "frame": "world"}}
+---
+bool valid
+string error_code         # the first reason why not
+string message
+builtin_interfaces/Duration duration   # zero if the device does not know
+string plan_json

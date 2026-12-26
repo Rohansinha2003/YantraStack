@@ -1,0 +1,11 @@
+# The services run as this user, which nobody can log in as.
+u yantra - "YantraStack services" /var/lib/yantrastack /usr/sbin/nologin
+g gpio -
+g i2c -
+g spi -
+m yantra dialout
+m yantra video
+m yantra render
+m yantra gpio
+m yantra i2c
+m yantra spi

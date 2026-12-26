@@ -1,0 +1,8 @@
+# Boards on a serial port: ModemManager must not send them its questions.
+SUBSYSTEM=="tty", KERNEL=="ttyACM*|ttyUSB*", ENV{ID_MM_DEVICE_IGNORE}="1", ENV{ID_MM_PORT_IGNORE}="1", GROUP="dialout", MODE="0660"
+# Pins and buses of a Raspberry Pi and of similar boards
+SUBSYSTEM=="gpio", KERNEL=="gpiochip*", GROUP="gpio", MODE="0660"
+SUBSYSTEM=="i2c-dev", GROUP="i2c", MODE="0660"
+SUBSYSTEM=="spidev", GROUP="spi", MODE="0660"
+# The light on the board, used to show which computer is meant
+SUBSYSTEM=="leds", ACTION=="add", KERNEL=="ACT|led0|default-on", RUN+="/bin/chgrp gpio /sys%p/trigger /sys%p/brightness", RUN+="/bin/chmod g+w /sys%p/trigger /sys%p/brightness"

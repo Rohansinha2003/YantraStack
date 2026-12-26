@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "yantra.capability/v1",
+  "title": "One operation a device offers",
+  "type": "object",
+  "required": ["name", "physical_motion"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {"type": "string", "pattern": "^[a-z_]+(\\.[a-z_]+)+$"},
+    "description": {"type": "string"},
+    "physical_motion": {"type": "boolean", "description": "Whether it can move hardware."},
+    "exclusive": {"type": "array", "items": {"type": "string"}, "description": "Parts of the device it needs for itself."},
+    "pausable": {"type": "boolean"},
+    "params": {"type": "object", "additionalProperties": {"$ref": "#/$defs/param"}},
+    "one_of": {"$ref": "#/$defs/one_of"},
+    "steering": {
+      "type": "object", "required": ["params", "timeout_ms"], "additionalProperties": false, "description": "Parameters that the sender keeps updating while the operation runs.",
+      "properties": {
+        "params": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/param"}},
+        "one_of": {"$ref": "#/$defs/one_of"},
+        "timeout_ms": {"type": "integer", "minimum": 20, "maximum": 2000, "description": "The device comes to a stop when no update has come for this long."}
+      }
+    }
+  },
+  "$defs": {
+    "one_of": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}, "description": "Exactly one of each group has to be given."},
+    "param": {
+      "type": "object", "required": ["type"], "additionalProperties": false,
+      "properties": {
+        "type": {"enum": ["number", "integer", "boolean", "string", "vector3", "numbers"]},
+        "unit": {"type": "string", "description": "SI unit, or 1 for a plain number."}, "frame": {"type": "string"}, "required": {"type": "boolean"},
+        "help": {"type": "string"}, "min": {}, "max": {}, "length": {"type": "integer"}, "enum": {"type": "array"}, "default": {}
+      }
+    }
+  }
+}

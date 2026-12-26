@@ -1,0 +1,15 @@
+# Any capability of a device, in the units and frames of YantraStack.
+
+string capability
+string arguments_json
+builtin_interfaces/Duration timeout    # 60 s if zero
+---
+string task               # the number of the task in the runtime's history
+string state              # completed, failed, cancelled or faulted; empty if it was refused
+string error_code
+string message
+string result_json
+---
+string task
+float32 progress          # 0 to 1
+string stage

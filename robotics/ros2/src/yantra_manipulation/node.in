@@ -1,0 +1,4 @@
+#!@Python3_EXECUTABLE@
+from yantra_manipulation.@node@ import main
+
+main()

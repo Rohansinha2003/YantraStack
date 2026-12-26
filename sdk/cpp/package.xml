@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>yantra_sdk</name>
+  <version>0.3.0</version>
+  <description>The C++ SDK of YantraStack, for ROS 2 workspaces.</description>
+  <maintainer email="130088585+Rohansinha2003@users.noreply.github.com">YantraStack</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>cmake</buildtool_depend>
+  <export><build_type>cmake</build_type></export>
+</package>

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "yantra.descriptor/v1",
+  "title": "What a driver reports about its device",
+  "type": "object",
+  "required": ["manufacturer", "model", "hardware_revision", "firmware_version", "protocol", "simulated", "frames", "units", "limits", "calibration"],
+  "properties": {
+    "manufacturer": {"type": "string"}, "model": {"type": "string"}, "hardware_revision": {"type": "string"}, "firmware_version": {"type": "string"},
+    "serial": {"type": ["string", "null"]}, "protocol": {"type": "string"}, "simulated": {"type": "boolean"},
+    "frames": {"type": "array", "items": {"type": "string"}},
+    "interfaces": {"type": "array", "items": {"type": "string"}, "description": "Only for a device that offers fewer than its driver's manifest declares"}, "units": {"type": "object"}, "limits": {"type": "object"},
+    "calibration": {
+      "type": "object", "required": ["status", "revision"],
+      "properties": {"status": {"enum": ["calibrated", "uncalibrated", "expired", "not-applicable"]}, "revision": {"type": "string"}}
+    }
+  }
+}

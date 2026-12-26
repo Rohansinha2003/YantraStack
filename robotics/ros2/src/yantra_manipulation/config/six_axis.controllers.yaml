@@ -1,0 +1,28 @@
+# Written by "python -m yantra_sim.urdf six-axis controllers" from the simulator's own model. Do not edit.
+/**/controller_manager:
+  ros__parameters:
+    update_rate: 50
+    joint_state_broadcaster: {type: joint_state_broadcaster/JointStateBroadcaster}
+    arm_controller: {type: joint_trajectory_controller/JointTrajectoryController}
+    gripper_controller: {type: parallel_gripper_action_controller/GripperActionController}
+/**/arm_controller:
+  ros__parameters:
+    joints: ["j1", "j2", "j3", "j4", "j5", "j6"]
+    command_interfaces: [position]
+    state_interfaces: [position, velocity]
+    constraints:
+      stopped_velocity_tolerance: 0.03
+      goal_time: 1.0
+      "j1": {goal: 0.01}
+      "j2": {goal: 0.01}
+      "j3": {goal: 0.01}
+      "j4": {goal: 0.01}
+      "j5": {goal: 0.01}
+      "j6": {goal: 0.01}
+/**/gripper_controller:
+  ros__parameters:
+    joint: finger_left
+    goal_tolerance: 0.0015
+    allow_stalling: true  # fingers that have closed on an object do not get any further
+    stall_timeout: 0.4
+    stall_velocity_threshold: 0.002

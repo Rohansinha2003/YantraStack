@@ -1,0 +1,94 @@
+{
+  "schema": "yantra.model/v1",
+  "name": "shapes",
+  "version": "1.0.0",
+  "title": "Shapes seen from above",
+  "task": "classify",
+  "file": "model.onnx",
+  "sha256": "0e7dcdac1dccc2791c75c163e4e916c26d3e31fdfd3b005658ab9b109e1440a9",
+  "description": "Tells blocks, boxes and cylinders on a table from other things, in a picture taken from above.",
+  "input": {
+    "shape": [
+      3,
+      32,
+      32
+    ],
+    "meaning": "One object with a margin of 40 %, blue-green-red, values from 0 to 1"
+  },
+  "labels": [
+    "block",
+    "box",
+    "cylinder",
+    "other"
+  ],
+  "license": "MIT",
+  "training": {
+    "data": "Pictures drawn by the simulator with random objects, colours, light and camera positions",
+    "simulated": true,
+    "samples": 18301,
+    "script": "scripts/train-shapes.sh"
+  },
+  "measured": {
+    "on_new_random_pictures": {
+      "objects": 3369,
+      "accuracy": 0.9795,
+      "confusion": [
+        [
+          824,
+          5,
+          1,
+          0
+        ],
+        [
+          50,
+          751,
+          1,
+          0
+        ],
+        [
+          3,
+          5,
+          883,
+          0
+        ],
+        [
+          2,
+          2,
+          0,
+          842
+        ]
+      ]
+    },
+    "on_the_simulated_work_cell": {
+      "objects": 600,
+      "accuracy": 0.9633,
+      "confusion": [
+        [
+          300,
+          0,
+          0,
+          0
+        ],
+        [
+          22,
+          128,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          150,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "note": "Rows of the confusion tables are the truth, columns the answers, both in the order of the labels. No real camera was used."
+  }
+}

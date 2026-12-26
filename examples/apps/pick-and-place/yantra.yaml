@@ -1,0 +1,15 @@
+schema: yantra.app/v1
+name: pick-and-place
+version: 1.0.0
+title: Pick and Place
+description: Moves an object to a shelf. The same program runs on any arm that can pick and place.
+publisher: YantraStack
+runtime: python
+entrypoint: main.py
+min_runtime: 0.3.0
+requires: {capabilities: [arm.pick_and_place]}
+permissions: [devices.read, tasks.read, "tasks.run:arm.pick_and_place", tasks.cancel, resources.lease]
+resources: {memory_mb: 192}
+args:
+  object: {type: string, default: orange_block, help: What to pick up}
+  destination: {type: string, default: shelf_2, help: Where to put it}

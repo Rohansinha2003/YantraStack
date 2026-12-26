@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://yantrastack.dev/schemas/setup.schema.json",
+  "title": "First setup of a computer with YantraStack",
+  "description": "yantra-setup.json on the boot partition. It is applied once at the first start and then deleted, because it holds passwords.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "name", "account"],
+  "properties": {
+    "schema": { "const": "yantra.setup/v1" },
+    "name": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$", "description": "lower-case letters, digits and hyphens; the computer is then reachable as NAME.local" },
+    "timezone": { "type": "string", "pattern": "^[A-Za-z0-9_+/-]{1,64}$", "description": "for example Asia/Kolkata" },
+    "account": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "password"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,30}$", "description": "lower-case letters, digits and hyphens" },
+        "password": { "type": "string", "minLength": 10, "maxLength": 200 },
+        "ssh_keys": { "type": "array", "items": { "type": "string", "pattern": "^(ssh-ed25519|ssh-rsa|ecdsa-sha2-[a-z0-9-]+|sk-[a-z0-9@.-]+) [A-Za-z0-9+/=]+( [^\\n]*)?$", "description": "a line from an SSH .pub file" } }
+      }
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "wifi": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "password", "country"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 32 },
+            "password": { "type": "string", "minLength": 8, "maxLength": 64 },
+            "country": { "type": "string", "pattern": "^[A-Z]{2}$", "description": "two capital letters, such as IN; it decides which radio channels are allowed" }
+          }
+        },
+        "address": { "type": "string", "pattern": "^[0-9.]+/[0-9]{1,2}$", "description": "a fixed address for the cable connection, such as 192.168.1.20/24" },
+        "gateway": { "type": "string", "pattern": "^[0-9.]+$" },
+        "dns": { "type": "array", "items": { "type": "string", "pattern": "^[0-9a-fA-F.:]+$" } }
+      }
+    },
+    "reachable": { "type": "boolean", "description": "Studio can be opened from other computers, encrypted. Otherwise only on this computer. Default: true" },
+    "virtual_devices": { "type": "boolean", "description": "Register the simulated robots and boards. Default: true" }
+  }
+}

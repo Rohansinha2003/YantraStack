@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+<!-- Written by "python -m yantra_sim.urdf six-axis control" from the simulator's own model. Do not edit. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+<xacro:macro name="yantra_control" params="device hardware">
+  <ros2_control name="yantra" type="system">
+    <hardware>
+      <plugin>yantra_hardware/YantraArm</plugin>
+      <param name="device">${device}</param>
+      <param name="hardware">${hardware}</param>
+    </hardware>
+    <joint name="j1">
+      <param name="unit">rad</param>
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="j2">
+      <param name="unit">rad</param>
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="j3">
+      <param name="unit">rad</param>
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="j4">
+      <param name="unit">rad</param>
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="j5">
+      <param name="unit">rad</param>
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="j6">
+      <param name="unit">rad</param>
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="finger_left">
+      <param name="gripper_offset">0.072</param>
+      <param name="gripper_scale">-2</param>
+      <command_interface name="position"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </ros2_control>
+</xacro:macro>
+</robot>

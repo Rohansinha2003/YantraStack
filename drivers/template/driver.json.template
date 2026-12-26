@@ -1,0 +1,7 @@
+{
+  "schema": "yantra.driver/v1", "name": "{{name}}", "version": "0.1.0", "publisher": "{{publisher}}",
+  "description": "A counter that lives in memory. Replace it with your device.",
+  "runtime": "python", "entrypoint": "driver.py", "protocol": 1, "min_runtime": "{{version}}", "platforms": ["any"],
+  "interfaces": ["SimulatedDevice", "Sensor"], "simulated": true, "capabilities": ["counter.add"],
+  "config": {"start": {"type": "integer", "unit": "1", "min": 0, "max": 1000, "help": "First value of the counter (0)"}}
+}

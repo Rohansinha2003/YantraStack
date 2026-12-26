@@ -1,0 +1,16 @@
+schema: yantra.app/v1
+name: camera-viewer
+version: 1.0.0
+title: Camera Viewer
+description: Saves pictures from a robot's camera and reports how bright and sharp they are.
+publisher: YantraStack
+runtime: python
+entrypoint: main.py
+min_runtime: 0.3.0
+requires: {capabilities: [], interfaces: [Camera]}
+dependencies: [numpy>=2, opencv-python-headless>=4.10]
+permissions: [devices.read]
+resources: {memory_mb: 384}
+args:
+  count: {type: integer, default: 3, help: How many pictures to take}
+  camera: {type: string, default: "", help: Which camera to use; empty for the main one}

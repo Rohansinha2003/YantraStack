@@ -1,0 +1,78 @@
+<?xml version="1.0"?>
+<!-- Written by "python -m yantra_sim.urdf scara" from the simulator's own model. Do not edit. -->
+<robot name="yantra_scara">
+<link name="world"/>
+<joint name="world_to_base" type="fixed"><parent link="world"/><child link="base"/><origin xyz="-0.35 0 0" rpy="0 -0 0"/></joint>
+<link name="base">
+  <visual><origin xyz="0 0 0.012" rpy="0 -0 0"/><geometry><cylinder radius="0.08" length="0.024"/></geometry><material name="0.239999995 0.270000011 0.330000013 1"><color rgba="0.239999995 0.270000011 0.330000013 1"/></material></visual>
+  <collision><origin xyz="0 0 0.012" rpy="0 -0 0"/><geometry><cylinder radius="0.08" length="0.024"/></geometry></collision>
+  <visual><origin xyz="0 0 0.2" rpy="0 -0 0"/><geometry><cylinder radius="0.052" length="0.352"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+  <collision><origin xyz="0 0 0.2" rpy="0 -0 0"/><geometry><cylinder radius="0.052" length="0.352"/></geometry></collision>
+</link>
+<link name="link1">
+  <inertial><origin xyz="0.1217391 0 -0.0015652" rpy="1.5510833 -0 1.5707963"/><mass value="2.3"/><inertia ixx="0.023776448" iyy="0.0236869234" izz="0.00144910826" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 -0.036" rpy="0 -0 0"/><geometry><cylinder radius="0.054" length="0.01"/></geometry><material name="0.140000001 0.310000002 1 1"><color rgba="0.140000001 0.310000002 1 1"/></material></visual>
+  <collision><origin xyz="0 0 -0.036" rpy="0 -0 0"/><geometry><cylinder radius="0.054" length="0.01"/></geometry></collision>
+  <visual><origin xyz="0.14 0 0" rpy="0 -1.5707963 0"/><geometry><cylinder radius="0.034" length="0.28"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+  <collision><origin xyz="0.14 0 0" rpy="0 -1.5707963 0"/><geometry><cylinder radius="0.034" length="0.28"/></geometry></collision>
+  <visual><origin xyz="0 0 0" rpy="0 -1.5707963 0"/><geometry><sphere radius="0.034"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+  <collision><origin xyz="0 0 0" rpy="0 -1.5707963 0"/><geometry><sphere radius="0.034"/></geometry></collision>
+  <visual><origin xyz="0.28 0 -0" rpy="0 -1.5707963 0"/><geometry><sphere radius="0.034"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+  <collision><origin xyz="0.28 0 -0" rpy="0 -1.5707963 0"/><geometry><sphere radius="0.034"/></geometry></collision>
+  <visual><origin xyz="0 0 0" rpy="0 -0 0"/><geometry><cylinder radius="0.03" length="0.074"/></geometry><material name="0.0500000007 0.0900000036 0.170000002 1"><color rgba="0.0500000007 0.0900000036 0.170000002 1"/></material></visual>
+  <collision><origin xyz="0 0 0" rpy="0 -0 0"/><geometry><cylinder radius="0.03" length="0.074"/></geometry></collision>
+</link>
+<joint name="shoulder" type="revolute"><parent link="base"/><child link="link1"/><origin xyz="0 0 0.42" rpy="0 -0 0"/><axis xyz="0 0 1"/><limit lower="-2.4" upper="2.4" effort="100" velocity="2.5"/></joint>
+<link name="link2">
+  <inertial><origin xyz="0.1056 0 0.0012" rpy="1.5934263 -0 1.5707963"/><mass value="1.25"/><inertia ixx="0.00753846031" iyy="0.00751059135" izz="0.00050864505" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0.11 0 0" rpy="0 -1.5707963 0"/><geometry><cylinder radius="0.028" length="0.22"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+  <collision><origin xyz="0.11 0 0" rpy="0 -1.5707963 0"/><geometry><cylinder radius="0.028" length="0.22"/></geometry></collision>
+  <visual><origin xyz="0 0 0" rpy="0 -1.5707963 0"/><geometry><sphere radius="0.028"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+  <collision><origin xyz="0 0 0" rpy="0 -1.5707963 0"/><geometry><sphere radius="0.028"/></geometry></collision>
+  <visual><origin xyz="0.22 0 -0" rpy="0 -1.5707963 0"/><geometry><sphere radius="0.028"/></geometry><material name="0.930000007 0.939999998 0.959999979 1"><color rgba="0.930000007 0.939999998 0.959999979 1"/></material></visual>
+  <collision><origin xyz="0.22 0 -0" rpy="0 -1.5707963 0"/><geometry><sphere radius="0.028"/></geometry></collision>
+  <visual><origin xyz="0 0 0.03" rpy="0 -0 0"/><geometry><cylinder radius="0.031" length="0.008"/></geometry><material name="0.140000001 0.310000002 1 1"><color rgba="0.140000001 0.310000002 1 1"/></material></visual>
+  <collision><origin xyz="0 0 0.03" rpy="0 -0 0"/><geometry><cylinder radius="0.031" length="0.008"/></geometry></collision>
+</link>
+<joint name="elbow" type="revolute"><parent link="link1"/><child link="link2"/><origin xyz="0.28 0 -0.066" rpy="0 -0 0"/><axis xyz="0 0 1"/><limit lower="-2.8" upper="2.8" effort="60" velocity="2.8"/></joint>
+<link name="quill">
+  <inertial><origin xyz="0 0 0.105" rpy="0 -0 0"/><mass value="0.3"/><inertia ixx="0.0018333" iyy="0.0018333" izz="2.16e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0.105" rpy="0 -0 0"/><geometry><cylinder radius="0.012" length="0.27"/></geometry><material name="0.620000005 0.660000026 0.720000029 1"><color rgba="0.620000005 0.660000026 0.720000029 1"/></material></visual>
+</link>
+<joint name="lift" type="prismatic"><parent link="link2"/><child link="quill"/><origin xyz="0.22 0 0" rpy="0 -0 0"/><axis xyz="0 0 -1"/><limit lower="0" upper="0.215" effort="200" velocity="0.45"/></joint>
+<link name="spindle">
+  <inertial><origin xyz="0 0 -0.03" rpy="0 -0 0"/><mass value="0.05"/><inertia ixx="4.31666667e-06" iyy="4.31666667e-06" izz="8.1e-06" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 -0.03" rpy="0 -0 0"/><geometry><cylinder radius="0.018" length="0.008"/></geometry><material name="0.239999995 0.270000011 0.330000013 1"><color rgba="0.239999995 0.270000011 0.330000013 1"/></material></visual>
+</link>
+<joint name="wrist" type="revolute"><parent link="quill"/><child link="spindle"/><origin xyz="0 0 0" rpy="0 -0 0"/><axis xyz="0 0 -1"/><limit lower="-3.1" upper="3.1" effort="15" velocity="4"/></joint>
+<link name="mount">
+  
+</link>
+<joint name="mount_fixed" type="fixed"><parent link="spindle"/><child link="mount"/><origin xyz="0 0 -0.034" rpy="0 -0 0"/></joint>
+<link name="hand">
+  <inertial><origin xyz="0 0 0.0184" rpy="0 -1.5707963 -3.1415927"/><mass value="0.25"/><inertia ixx="0.000215833333" iyy="0.00019721" izz="6.281e-05" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0.004" rpy="0 -0 0"/><geometry><cylinder radius="0.026" length="0.016"/></geometry><material name="0.620000005 0.660000026 0.720000029 1"><color rgba="0.620000005 0.660000026 0.720000029 1"/></material></visual>
+  <collision><origin xyz="0 0 0.004" rpy="0 -0 0"/><geometry><cylinder radius="0.026" length="0.016"/></geometry></collision>
+  <visual><origin xyz="0 0 0.022" rpy="0 -0 0"/><geometry><box size="0.1 0.044 0.022"/></geometry><material name="0.0500000007 0.0900000036 0.170000002 1"><color rgba="0.0500000007 0.0900000036 0.170000002 1"/></material></visual>
+  <collision><origin xyz="0 0 0.022" rpy="0 -0 0"/><geometry><box size="0.1 0.044 0.022"/></geometry></collision>
+</link>
+<joint name="hand_fixed" type="fixed"><parent link="mount"/><child link="hand"/><origin xyz="0 0 0" rpy="3.1415927 -0 0"/></joint>
+<link name="finger_left">
+  <inertial><origin xyz="-0.0007857 0 0.0744286" rpy="0 -0.0350976 0"/><mass value="0.035"/><inertia ixx="1.77717681e-05" iyy="1.7078631e-05" izz="1.64019616e-06" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0.071" rpy="0 -0 0"/><geometry><box size="0.012 0.02 0.074"/></geometry><material name="0.239999995 0.270000011 0.330000013 1"><color rgba="0.239999995 0.270000011 0.330000013 1"/></material></visual>
+  <collision><origin xyz="0 0 0.071" rpy="0 -0 0"/><geometry><box size="0.012 0.02 0.074"/></geometry></collision>
+  <visual><origin xyz="-0.0055 0 0.095" rpy="0 -0 0"/><geometry><box size="0.003 0.02 0.032"/></geometry><material name="0.140000001 0.310000002 1 1"><color rgba="0.140000001 0.310000002 1 1"/></material></visual>
+  <collision><origin xyz="-0.0055 0 0.095" rpy="0 -0 0"/><geometry><box size="0.003 0.02 0.032"/></geometry></collision>
+</link>
+<joint name="finger_left" type="prismatic"><parent link="hand"/><child link="finger_left"/><origin xyz="0.042 0 0" rpy="0 -0 0"/><axis xyz="-1 0 0"/><limit lower="0" upper="0.034" effort="25" velocity="0.1"/></joint>
+<link name="finger_right">
+  <inertial><origin xyz="0.0007857 0 0.0744286" rpy="0 0.0350976 0"/><mass value="0.035"/><inertia ixx="1.77717681e-05" iyy="1.7078631e-05" izz="1.64019616e-06" ixy="0" ixz="0" iyz="0"/></inertial>
+  <visual><origin xyz="0 0 0.071" rpy="0 -0 0"/><geometry><box size="0.012 0.02 0.074"/></geometry><material name="0.239999995 0.270000011 0.330000013 1"><color rgba="0.239999995 0.270000011 0.330000013 1"/></material></visual>
+  <collision><origin xyz="0 0 0.071" rpy="0 -0 0"/><geometry><box size="0.012 0.02 0.074"/></geometry></collision>
+  <visual><origin xyz="0.0055 0 0.095" rpy="0 -0 0"/><geometry><box size="0.003 0.02 0.032"/></geometry><material name="0.140000001 0.310000002 1 1"><color rgba="0.140000001 0.310000002 1 1"/></material></visual>
+  <collision><origin xyz="0.0055 0 0.095" rpy="0 -0 0"/><geometry><box size="0.003 0.02 0.032"/></geometry></collision>
+</link>
+<joint name="finger_right" type="prismatic"><parent link="hand"/><child link="finger_right"/><origin xyz="-0.042 0 0" rpy="0 -0 0"/><axis xyz="1 0 0"/><limit lower="0" upper="0.034" effort="25" velocity="0.1"/><mimic joint="finger_left"/></joint>
+<link name="tool"/>
+<joint name="tool_fixed" type="fixed"><parent link="hand"/><child link="tool"/><origin xyz="0 0 0.1" rpy="0 -0 0"/></joint>
+</robot>

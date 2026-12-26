@@ -1,0 +1,22 @@
+# Runs until this computer has a name, an account and a certificate: from yantra-setup.json on the boot partition,
+# or by asking on the console. Later it only renews the certificate.
+[Unit]
+Description=YantraStack first setup
+Documentation=file:/opt/yantrastack/current/docs/operating-system.md
+After=yantra-boot.service systemd-networkd.service NetworkManager.service systemd-user-sessions.service plymouth-quit-wait.service
+Before=getty@tty1.service serial-getty@ttyS0.service serial-getty@ttyAMA0.service serial-getty@hvc0.service
+ConditionPathExists=!/run/yantra-recovery
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/yantrastack/current/python/bin/python -m yantrastack.cli.main setup --boot
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/console
+TTYReset=yes
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=multi-user.target

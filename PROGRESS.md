@@ -1,0 +1,151 @@
+# Progress
+
+One section for each phase, updated when it ends. Test results are copied from runs on the development computer: MacBook Air M2, 8 GB, macOS 27.2. That computer is also the only physical device that was ever connected. Nothing here was run on a physical robot or uploaded to a physical board.
+
+| Phase | State |
+|---|---|
+| 1 Foundation | done |
+| 2 Device Manager | done |
+| 3 Developer platform | done, reference documentation comes with phase 9 |
+| 4 Studio | done |
+| 5 Simulation | done |
+| 6 ROS 2 | done with ROS 2 Jazzy on macOS |
+| 7 AI | done |
+| 8 Operating system | in progress: runtime, sandbox and tests on Ubuntu 24.04; services, first setup and recovery written but not run yet; images open |
+| 9 Production engineering | not started |
+| 10 Advanced robotics | walking robots done in simulation; fleet and adapters open |
+
+## Phase 1: Foundation
+
+**Features.** `yantrad`, a C++20 service with one event loop. It owns the devices, runs each driver as a separate process, schedules tasks, gives out exclusive resources, starts sandboxed applications, and writes every change to an SQLite journal before it takes effect. JSON-RPC over a Unix socket, permission grants, roles, audit log, crash reports, settings.
+
+**Files.** `core/`, `CMakeLists.txt`, `scripts/build.sh`, `packages/schemas/`, `packages/protocols/`.
+
+**Tests.** `core/tests/core_test.cpp` (21 cases) and `tests/integration/test_runtime.py`: crash and power loss, a full disk, a frozen or unplugged board, stale commands, exclusive use, arming. All pass.
+
+**Limits.** This phase was finished on macOS. The Linux code paths (bubblewrap, discovery) came later and are part of phase 8.
+
+## Phase 2: Device Manager
+
+**Features.**
+- Driver manifests and capability schemas, driver SDK, reconnecting, heartbeats, commissioning and arming.
+- *Interfaces are a contract*: `interfaces.py` says which channels, units, queries and operations each of the 14 interfaces promises. The conformance suite checks every driver against it, and applications are tested on a device that offers nothing more than the promises.
+- Yantra Micro firmware with its own serial protocol, signed firmware packages.
+- A driver for computers: load, memory, disk and battery everywhere; on Linux also every sensor that has a kernel driver (I2C, SPI, analog inputs, power monitors), the status light and digital inputs. The virtual Raspberry Pi is this same code reading the files of a small model.
+
+**Files.** `drivers/`, `firmware/`, `sdk/python/yantrastack/{driver,interfaces,conformance,compat,firmware,ymp}.py`, `sdk/python/yantrastack/drivers/`.
+
+**Tests.** The firmware's own code runs behind a virtual serial port in `tests/integration/test_runtime.py` and `tests/unit/test_firmware.py`. `tests/integration/test_drivers.py` runs the conformance suite on every shipped driver and breaks the virtual Raspberry Pi in four ways; `tests/unit/test_computer.py` reads hand-made Linux files. All pass.
+
+**On real hardware.** The `computer` driver reads this MacBook Air. Doing so found a fault: the Battery Monitor expected a voltage that macOS does not report.
+
+**Memory of the compiled firmware** (PlatformIO, nothing uploaded):
+
+| Board | RAM | Flash |
+|---|---|---|
+| Uno | 439 of 2,048 bytes | 7,608 of 32,256 bytes |
+| Nano | 439 of 2,048 bytes | 7,608 of 30,720 bytes |
+| Mega | 431 of 8,192 bytes | 8,336 of 253,952 bytes |
+| ESP32 | 23,352 of 327,680 bytes | 294,289 of 1,310,720 bytes |
+| STM32 F401RE | 1,404 of 98,304 bytes | 20,748 of 524,288 bytes |
+
+**Limits.** No board was connected. The virtual board runs the same protocol and safety code, but not the same electronics. The Linux paths follow the kernel's documentation and were run on files made here, not on a Raspberry Pi; digital inputs through `gpiod` were never run.
+
+## Phase 3: Developer platform
+
+**Features.**
+- SDKs for Python, C++ and TypeScript. The first two speak to the runtime directly, the third to the API; it runs in browsers and in Node.
+- `yantra` command line, signed application packages with rollback, seven example applications, backups, signed system updates with rollback.
+- FastAPI service with sessions, roles, API tokens, rate limits, WebSocket live data, gRPC, Prometheus metrics. 22 tables with migrations for SQLite and PostgreSQL; the history survives a database outage.
+- Checking an operation is separate from creating a task (`tasks.check`). Planning leaves nothing behind, and a task that nobody starts ends by itself after ten minutes.
+
+**Files.** `sdk/`, `services/api/`, `examples/`, `packages/protocols/`.
+
+**Tests.** `test_apps.py`, `test_cli.py`, `test_api.py`, `test_database.py` (also on a private PostgreSQL 17), `test_grpc.py`, `test_cpp_sdk.py`, `test_updates.py`, and 13 tests of the TypeScript SDK against a running service. All pass.
+
+## Phase 4: Yantra Studio
+
+**Features.** Seven pages, each connected to the service: dashboard; devices with sensors, driver, firmware, history, diagnostics and safety; a 3D workspace with live machines, planned paths, two machines side by side, requests in words, cameras, environment and replay; tasks; a console with an editor, events, the log, every operation of the interface and examples; applications; settings with people, safety, storage, privacy, models, updates and backups. Light and dark, from 400 pixels wide upwards, usable by keyboard. Simulated machines have a dashed edge everywhere; orange is used only for physical hardware and motion.
+
+**Files.** `apps/studio/`: Next.js 16 exported as plain files, which the service delivers itself. No cloud and no second server.
+
+**Tests.** 53 unit tests, and 44 tests in a real browser against a real service. Seven of those open every page in three widths and both colour schemes and check it with axe-core. They found, among others, a page that crashed for machines that were never connected, a list of tasks that filled up by checking, and a tab bar that broke with the newest Chrome. All pass now.
+
+**Limits.** Tested in Chrome only. The browser tests use the simulated machines and a test device that pretends to be hardware; no physical robot was shown.
+
+## Phase 5: Simulation
+
+**Features.**
+- *Arms*: six-axis arm, SCARA and gantry with friction grasping, inverse kinematics, collision checks and path planning.
+- *Robots that travel*: a rover with two driven wheels, a four-legged robot and a humanoid, in one warehouse. All three plan paths, see with a laser scanner, go around what is not on their map, and run the same applications.
+- *Legs*: twelve motors trot, twenty motors walk on two legs, wave and look around. The gait stands in for the balance controller of a manufacturer, so YantraStack only sends high-level tasks. Both robots catch themselves when shoved, notice when they have fallen, end the task as a fault, and move again only after a person has set them up.
+- *Around them*: cameras with depth, LiDAR, IMU, battery, recordings and replay, URDF import, copies of the exact state for rehearsals, faults on purpose.
+
+**Files.** `simulation/mujoco/yantra_sim/` (`arm`, `cell`, `planning`, `urdf`; `mobile`, `warehouse`; `legged`, `quadruped`, `humanoid`; `engine`, `base`), `drivers/virtual/`.
+
+**Tests.** 79 tests in `test_simulation.py`, `test_urdf.py` and `test_walking.py`: physics against formulas, leg and arm kinematics against MuJoCo, walking, shoves from every side, falling, faults, and a copy that goes on bit for bit like the original. All pass. One of them found that the humanoid fell when its first step came within 0.05 s after it was set up; it now leans from its resting point.
+
+**Measured in simulation.**
+
+| What | Four legs | Two legs |
+|---|---|---|
+| Top speed | 0.7 m/s | 0.3 m/s |
+| Distance from the target after a walk | 5.6 to 7.0 cm | 1.9 to 5.3 cm |
+| Survived shoves of 10 N s, 8 directions at 2 moments | standing 16 of 16, walking 16 of 16 | standing 8 of 8, walking 15 of 16 |
+| Survived shoves of 15 N s | standing 16 of 16, walking 16 of 16 | standing 7 of 8 |
+| Processor time in real time | 2.0 % of one core | 3.4 % of one core |
+
+**Limits.** Contacts, friction and motors are models, and nothing here was compared with a real robot. A plan that works in the simulation can still fail on a real machine. The robots walk on a flat floor only, and the humanoid cannot step sideways.
+
+## Phase 6: ROS 2
+
+**Features.**
+- *Steering*: a capability can say that its target may be updated while it runs. Python, C++, TypeScript, REST, WebSocket and gRPC send such set-points with the time at which they were decided. Old ones are refused, and the machine stops when they stop coming. ROS controllers, Nav2 and the drive pad in Studio all use this one path.
+- *Bridge*: any YantraStack device appears in ROS with standard messages: joint states, TF, laser scan, IMU, battery, odometry, map, cameras with depth, and actions for its tasks. Every unit and frame is converted in one file, and what does not fit is refused.
+- *ros2_control*: a hardware interface in C++. The controllers of ROS own the arm while they are active, and nobody else can move it.
+- *MoveIt 2* plans for the simulated arms with the real scene, and a pick-and-place program uses it. *Nav2* drives the rover with the map and the laser scan, with the robot's own position or with AMCL.
+- *The other way round*: the driver `ros2-base` makes a mobile robot that already runs ROS 2 a YantraStack device. It is always treated as hardware.
+- *Studio*: a pad for driving by hand. It stops the robot when the hand lets go, when the window loses the focus and when the connection breaks. On hardware a person has to take control first.
+
+**Files.** `robotics/ros2/` (seven packages with launch files), `drivers/mobile-robots/ros2-base/`, `scripts/ros2.sh`, `simulation/mujoco/yantra_sim/urdf.py`, `apps/studio/src/{lib/steering.ts,components/workspace/drive.tsx}`.
+
+**Tests.** 45 tests with running ROS nodes: 43 passed, 2 skipped because one arm is enough for them. They include a tour of three stations, a box that is not on the map, a goal inside a rack, a robot that falls silent on its way, and the conformance suite on `ros2-base`. 23 unit tests check conversions, 12 check steering through every SDK, 7 check the drive pad, and two tests drive in a real browser.
+
+**Measured.**
+
+| What | Result |
+|---|---|
+| Delay of a simulated arm behind the set-points at 50 Hz | 55 ms |
+| Age of sensor data when it arrives in ROS | median 3 ms, 95 % below 4 ms, worst 134 ms |
+| Distance from the station after a drive with Nav2 | below 12 cm, the limit in the test |
+
+**Found on the way.** On macOS, Fast DDS leaves its shared memory locked when a program is killed, and every later ROS program hangs. `robotics/ros2/fastdds-macos.xml` uses the network of the computer itself instead. On Ubuntu nothing is changed.
+
+**Limits.** Everything ran on macOS with the RoboStack build of ROS 2 Jazzy. Gazebo, micro-ROS and a physical robot were not used.
+
+## Phase 7: AI
+
+**Features.**
+- *Seeing*: detection and measurement of coloured objects from a picture with depth; a tracker that keeps numbers and expects hidden objects; a small neural network as a second opinion on shapes; a registry for signed ONNX models with a measured benchmark on the processor and the graphics processor.
+- *Requests in words*: offline rules, Claude, or a model server in the local network. A provider can only choose an action, a measured object and a known place. Ordinary code turns that into steps, the device checks them, a private copy of the simulation rehearses them, a named person approves, the runtime runs them, and the camera checks the outcome.
+
+**Files.** `ai/`, `services/api/yantra_api/routes/ai.py`, `scripts/train-shapes.sh`.
+
+**Tests.** 113 unit tests (firmware, language, providers, tracking, models), 14 integration tests of the assistant, 7 of its API and 2 of its commands. All pass.
+
+**Measured.**
+
+| What | Result |
+|---|---|
+| Position error of the detector, top camera | 0.3 to 0.7 mm |
+| Shape network on new random pictures | 98.0 % of 3,369 objects |
+| Shape network on the simulated work cell | 96.3 % of 600 objects; boxes 85 % |
+| Tracker, 300 random runs at 30 pictures a second | error 63 % of a single measurement, no number lost |
+
+**Limits.**
+- All pictures come from the simulator. No real camera was used.
+- Claude and the local model server were tested against stand-ins only. There were no credentials here, so nothing is known about how well they interpret requests.
+- The offline rules understand a small English vocabulary and ask when a word is unknown.
+- There is no general object detector and no depth from a single ordinary picture.
+
+**Next phase.** Operating system (phase 8).

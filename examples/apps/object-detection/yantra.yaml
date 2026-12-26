@@ -1,0 +1,15 @@
+schema: yantra.app/v1
+name: object-detection
+version: 1.0.0
+title: Object Detection
+description: Finds coloured objects in the camera picture and measures where they are.
+publisher: YantraStack
+runtime: python
+entrypoint: main.py
+min_runtime: 0.3.0
+requires: {capabilities: [], interfaces: [Camera]}
+dependencies: [numpy>=2, opencv-python-headless>=4.10]
+permissions: [devices.read]
+resources: {memory_mb: 512}
+args:
+  camera: {type: string, default: top, help: "overview or top"}

@@ -1,0 +1,17 @@
+[Unit]
+Description=YantraStack start check
+Documentation=file:/opt/yantrastack/current/docs/operating-system.md
+DefaultDependencies=no
+After=local-fs.target systemd-machine-id-commit.service
+Before=yantrad.service yantra-setup.service sysinit.target ssh.service ssh.socket
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/yantrastack/guard boot
+TimeoutStartSec=180
+
+[Install]
+WantedBy=sysinit.target
