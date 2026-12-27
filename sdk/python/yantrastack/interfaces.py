@@ -1,7 +1,7 @@
 """What each interface promises. Applications rely on these promises, and the conformance suite checks them.
 
 A device that declares an interface reports the channels, answers the queries and offers the operations
-listed here, in these units. It may always offer more. ``docs/interfaces.md`` is made from this table.
+listed here, in these units. It may always offer more. ``docs/reference/interfaces.md`` is made from this table.
 """
 
 from __future__ import annotations

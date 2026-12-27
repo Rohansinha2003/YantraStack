@@ -1,6 +1,6 @@
 "use client";
 
-import { Blocks, Box, ChevronsLeft, ChevronsRight, Gauge, ListChecks, LogOut, Monitor, Moon, Settings, Sun, Terminal, Usb } from "lucide-react";
+import { Blocks, Box, ChevronsLeft, ChevronsRight, Gauge, ListChecks, LogOut, Monitor, Moon, Network, Settings, Sun, Terminal, Usb } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
@@ -14,7 +14,7 @@ import { chooseTheme } from "./theme.tsx";
 
 export const PAGES = [
   { href: "/", name: "Dashboard", icon: Gauge }, { href: "/devices/", name: "Devices", icon: Usb }, { href: "/workspace/", name: "Workspace", icon: Box }, { href: "/tasks/", name: "Tasks", icon: ListChecks },
-  { href: "/console/", name: "Console", icon: Terminal }, { href: "/apps/", name: "Applications", icon: Blocks }, { href: "/settings/", name: "Settings", icon: Settings },
+  { href: "/console/", name: "Console", icon: Terminal }, { href: "/apps/", name: "Applications", icon: Blocks }, { href: "/fleet/", name: "Fleet", icon: Network }, { href: "/settings/", name: "Settings", icon: Settings },
 ];
 const DOT: Record<Tone, string> = { neutral: "border-[1.5px] border-rail-ink-2/60", accent: "bg-[#5b7dff]", good: "bg-good", warn: "bg-warn", crit: "bg-crit", hot: "bg-hot" };
 const row = "focus-inset flex h-8 items-center gap-2.5 rounded-md px-2 text-rail-ink-2 transition-colors hover:bg-rail-active hover:text-rail-ink aria-[current]:bg-rail-active aria-[current]:text-rail-ink [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.5]";

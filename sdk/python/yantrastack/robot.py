@@ -18,31 +18,36 @@ FINISHED = {"completed", "failed", "cancelled", "faulted"}
 class Plan:
     """What the device intends to do. ``basis`` identifies the scene and calibration it relies on."""
 
-    valid: bool
-    issues: list[Json] = field(default_factory=list)
-    duration_s: float | None = None
-    basis: str = ""
-    data: Json = field(default_factory=dict)
+    valid: bool  # whether the device can do it as things are now
+    issues: list[Json] = field(default_factory=list)  # code and message of each problem
+    duration_s: float | None = None  # how long it should take, if the device can tell
+    basis: str = ""  # a start with this plan is refused if the scene has changed since
+    data: Json = field(default_factory=dict)  # everything the device answered, such as the path
 
     @property
     def reason(self) -> str:
+        """All problems in one sentence, or an empty text."""
         return "; ".join(i["message"] for i in self.issues)
 
 
 @dataclass(frozen=True)
 class Result:
+    """How a task ended."""
+
     task_id: str
-    state: str
-    simulated: bool
-    data: Any = None
-    error: Json | None = None
-    duration_s: float | None = None
+    state: str  # completed, failed, cancelled or faulted
+    simulated: bool  # whether it happened in a simulation
+    data: Any = None  # what the operation returned
+    error: Json | None = None  # code, message and details if it did not complete
+    duration_s: float | None = None  # from start to end
 
     @property
     def ok(self) -> bool:
+        """Whether it completed."""
         return self.state == "completed"
 
     def raise_for_state(self) -> Result:
+        """Raise the error of a task that did not complete. Otherwise return this result."""
         if not self.ok:
             error = self.error or {"code": self.state.upper(), "message": f"The task was {self.state}."}
             raise from_code(error["code"], error["message"], error.get("details"))
@@ -56,6 +61,7 @@ class Result:
 
     @classmethod
     def from_json(cls, task: Json) -> Result:
+        """From a task as the runtime describes it."""
         started, finished = task.get("started_at"), task.get("finished_at")
         return cls(task["id"], task["state"], task["simulated"], task.get("result"), task.get("error"),
                    (finished - started) / 1000 if started and finished else None)
@@ -112,9 +118,11 @@ class Task:
                 listener.close()
 
     async def arun(self, *, simulation: bool = True) -> Result:
+        """``run`` for asyncio."""
         return await asyncio.to_thread(self.run, simulation=simulation)
 
     def wait(self, timeout_s: float | None = None) -> Result:
+        """Wait for the end of a task that was started. After ``timeout_s`` it raises TimeoutError, and the task goes on."""
         deadline = None if timeout_s is None else time.monotonic() + timeout_s
         while True:
             left = 30.0 if deadline is None else max(0.001, min(30.0, deadline - time.monotonic()))
@@ -136,15 +144,19 @@ class Task:
         self.robot.runtime.call("tasks.steer", task=self.id, set_points=set_points, issued_at=int(time.time() * 1000))
 
     def status(self) -> Json:
+        """The task as the runtime sees it: state, stage, progress, and every change of its state."""
         return self.robot.runtime.call("tasks.get", task=self.create())
 
     def cancel(self) -> None:
+        """Ask for a controlled stop and return at once; ``wait`` tells when it is over. This is not an emergency stop."""
         self.robot.runtime.call("tasks.cancel", task=self.create())
 
     def pause(self) -> None:
+        """Hold the task, if the operation can pause."""
         self.robot.runtime.call("tasks.pause", task=self.create())
 
     def resume(self) -> None:
+        """Let a paused task go on."""
         self.robot.runtime.call("tasks.resume", task=self.create())
 
 
@@ -178,6 +190,7 @@ class Robot:
 
     @classmethod
     def connect(cls, device: str, runtime: Runtime | None = None) -> Robot:
+        """A registered device by its name. Connects it first if necessary."""
         runtime = runtime or Runtime()
         info = runtime.call("devices.get", device=device)
         if info["link"] != "online" and runtime.session["role"] != "app":
@@ -193,10 +206,12 @@ class Robot:
 
     @property
     def simulated(self) -> bool:
+        """Whether it is a simulation and not hardware."""
         return bool(self._info["simulated"])
 
     @property
     def info(self) -> Json:
+        """What the device says about itself: vendor, model, versions, calibration and frames."""
         return self._info["descriptor"]
 
     @property
@@ -206,25 +221,31 @@ class Robot:
 
     @property
     def driver(self) -> str:
+        """The name of its driver."""
         return str(self._info["driver"])
 
     @property
     def config(self) -> Json:
+        """The settings with which it was registered."""
         return dict(self._info["config"])
 
     def refresh(self) -> Json:
+        """Fetch the newest description of the device."""
         self._info = self.runtime.call("devices.get", device=self.id)
         return self._info
 
     def status(self) -> Json:
+        """Connection, health, fault, and until when it is armed."""
         d = self.refresh()
         return {"id": d["id"], "link": d["link"], "simulated": d["simulated"], "health": d["status"].get("health", "unknown"),
                 "fault": d["fault"], "armed_until": d["armed_until"], "status": d["status"]}
 
     def capabilities(self) -> list[str]:
+        """The names of the operations it offers."""
         return [c["name"] for c in self._info["capabilities"]]
 
     def describe(self, capability: str) -> Json:
+        """One operation with its parameters, units and limits."""
         for c in self._info["capabilities"]:
             if c["name"] == capability:
                 return c
@@ -235,9 +256,11 @@ class Robot:
         return self.runtime.call("devices.read", device=self.id, channels=list(channels) or None)["channels"]
 
     def query(self, what: str, /, **params: Any) -> Any:
+        """Something larger or rarer than the state, for example ``robot.query("camera")`` or ``robot.query("locations")``."""
         return self.runtime.call("devices.query", device=self.id, name=what, params=params)
 
     def subscribe(self, listener: Callable[[Json], None], hz: float = 5) -> Subscription:
+        """Call ``listener`` with the current state, up to ``hz`` times a second."""
         return self.runtime.watch(self.id, lambda m: listener(m["state"]["channels"]), hz)
 
     def lease(self, ttl_s: int = 60, resource: str = "motion") -> None:
@@ -245,6 +268,7 @@ class Robot:
         self.runtime.call("resources.lease", resource=f"{self.id}/{resource}", ttl_s=ttl_s)
 
     def release(self, resource: str = "motion") -> None:
+        """Give it back before the time of the lease is over."""
         self.runtime.call("resources.release", resource=f"{self.id}/{resource}")
 
     def __repr__(self) -> str:

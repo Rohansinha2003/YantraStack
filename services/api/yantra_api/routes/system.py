@@ -75,6 +75,7 @@ def health(shared: Shared) -> Health:
 
 @router.get("/system", response_model=SystemOut)
 async def get_system(who: Who, shared: Shared) -> Any:
+    """Versions, the load of this computer, and whether the runtime and the database work."""
     try:
         runtime = await shared.edge.call(who, "system.status")
     except ConnectionFailed:
@@ -156,6 +157,7 @@ def set_retention(body: Retention, who: Admin, shared: Shared) -> Done:
 
 @router.get("/system/doctor", response_model=list[Check])
 def run_doctor(who: Who, shared: Shared) -> Any:
+    """Checks of the installation, each with a result and a message."""
     return service.doctor(shared.settings.home)
 
 
@@ -180,11 +182,13 @@ def get_telemetry(who: Who, shared: Shared, minutes: int = Query(60, ge=1, le=20
 
 @router.get("/settings", response_model=list[SettingOut])
 async def list_settings(who: Who, shared: Shared) -> Any:
+    """Settings of the runtime with value, default, limits and meaning."""
     return await shared.edge.call(who, "config.list")
 
 
 @router.put("/settings/{key}")
 async def change_setting(key: str, body: Setting, who: Admin, shared: Shared) -> dict[str, Any]:
+    """`restart_required` in the list says whether it takes effect at the next start."""
     return dict(await shared.edge.call(who, "config.set", key=key, value=body.value))
 
 
@@ -197,6 +201,7 @@ def get_preferences(who: Who, shared: Shared) -> dict[str, Any]:
 
 @router.put("/preferences/{key}")
 def set_preference(key: str, body: Setting, who: Who, shared: Shared) -> Done:
+    """Remember something for you."""
     if len(key) > 100 or len(str(body.value)) > 20_000:
         raise YantraError("INVALID_REQUEST", "This preference is too long.")
     with shared.db.session() as s:
@@ -212,7 +217,8 @@ def set_preference(key: str, body: Setting, who: Who, shared: Shared) -> Done:
 
 @router.get("/events", response_model=EventPage)
 def list_events(who: Who, shared: Shared, topic: str = "", severity: str = "", source: str = "", before: int | None = None, limit: int = Query(50, ge=1, le=500)) -> Any:
-    statement = select(SystemEvent)
+    """What happened on this computer. Events of other computers are found under `fleet`."""
+    statement = select(SystemEvent).join(Node, Node.id == SystemEvent.node_id).where(Node.local.is_(True))
     if topic:
         statement = statement.where(SystemEvent.topic.like(topic.replace("%", "").replace("*", "%")))
     if severity:
@@ -226,8 +232,8 @@ def list_events(who: Who, shared: Shared, topic: str = "", severity: str = "", s
 
 @router.get("/audit", response_model=AuditPage)
 def list_audit(who: Admin, shared: Shared, actor: str = "", before: int | None = None, limit: int = Query(50, ge=1, le=500)) -> Any:
-    """Who did what: settings, arming, users, installations."""
-    statement = select(AuditLog)
+    """Who did what on this computer: settings, arming, users, installations."""
+    statement = select(AuditLog).outerjoin(Node, Node.id == AuditLog.node_id).where(AuditLog.node_id.is_(None) | Node.local.is_(True))
     if actor:
         statement = statement.where(AuditLog.actor == actor)
     with shared.db.session() as s:
@@ -245,11 +251,13 @@ async def read_logs(who: Who, shared: Shared, limit: int = Query(200, ge=1, le=2
 
 @router.get("/system/backups", response_model=list[BackupOut])
 def list_backups(who: Admin, shared: Shared) -> Any:
+    """Backups on this computer, newest first."""
     return backup.listing(shared.settings.home)
 
 
 @router.post("/system/backups", status_code=201, response_model=BackupOut)
 def create_backup(who: Admin, shared: Shared) -> Any:
+    """Settings, history, applications and their data in one file, without keys and tokens. The runtime may keep running."""
     path = backup.create(shared.settings.home)
     backup.check(path)
     note(shared, who, "backup.create", path.name)
@@ -258,11 +266,13 @@ def create_backup(who: Admin, shared: Shared) -> Any:
 
 @router.get("/system/backups/{name}")
 def download_backup(name: str, who: Admin, shared: Shared) -> FileResponse:
+    """The file itself."""
     return FileResponse(backup.find(shared.settings.home, name), media_type="application/zip", filename=name)
 
 
 @router.delete("/system/backups/{name}")
 def delete_backup(name: str, who: Admin, shared: Shared) -> Done:
+    """This cannot be undone."""
     backup.find(shared.settings.home, name).unlink()
     note(shared, who, "backup.delete", name)
     return Done(done=f"deleted {name}")
@@ -377,6 +387,7 @@ async def prometheus_metrics(who: Who, shared: Shared) -> str:
         family("yantra_apps_running", "gauge", "Running applications.", [({}, status["apps"]["running"])])
         family("yantra_physical_motion_allowed", "gauge", "Whether commissioned machines may be armed.", [({}, int(status["safety"]["physical_motion_allowed"]))])
         family("yantra_device_online", "gauge", "Whether a device is connected.", [({"device": d["id"], "driver": d["driver"], "simulated": str(d["simulated"]).lower()}, int(d["link"] == "online")) for d in devices])
+        family("yantra_device_fault", "gauge", "Whether a device was lost or its driver failed. One that somebody disconnected has no fault.", [({"device": d["id"], "driver": d["driver"], "simulated": str(d["simulated"]).lower()}, int(d["fault"] is not None)) for d in devices])
         family("yantra_device_armed", "gauge", "Whether a machine is armed.", [({"device": d["id"]}, int(d["armed_until"] is not None)) for d in devices if not d["simulated"]])
         family("yantra_driver_memory_bytes", "gauge", "Memory used by the driver process of a device.", [({"device": d["id"]}, d["process"]["memory_bytes"]) for d in devices if d.get("process")])
         counts: dict[tuple[str, str], int] = {}

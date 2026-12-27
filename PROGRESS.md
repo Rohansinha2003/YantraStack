@@ -6,14 +6,16 @@ One section for each phase, updated when it ends. Test results are copied from r
 |---|---|
 | 1 Foundation | done |
 | 2 Device Manager | done |
-| 3 Developer platform | done, reference documentation comes with phase 9 |
+| 3 Developer platform | done |
 | 4 Studio | done |
 | 5 Simulation | done |
 | 6 ROS 2 | done with ROS 2 Jazzy on macOS |
 | 7 AI | done |
-| 8 Operating system | in progress: all Python tests pass on Ubuntu 24.04; a release and an image for ARM virtual machines can be built; the image was not started yet |
-| 9 Production engineering | not started |
-| 10 Advanced robotics | walking robots done in simulation; fleet and adapters open |
+| 8 Operating system | done for virtual machines with ARM processors; the image for PCs is built and was never started, the one for Raspberry Pi is not built yet |
+| 9 Production engineering | done, except for what needs GitHub, time or other people: the pipeline never ran there, and there were no load tests |
+| 10 Advanced robotics | fleet done; walking robots done in simulation; drivers for Universal Robots and Unitree tested with stand-ins only |
+
+What is missing in all phases is the same: a physical robot, a physical board, a real camera. [ROADMAP.md](ROADMAP.md) puts them in an order.
 
 ## Phase 1: Foundation
 
@@ -21,7 +23,7 @@ One section for each phase, updated when it ends. Test results are copied from r
 
 **Files.** `core/`, `CMakeLists.txt`, `scripts/build.sh`, `packages/schemas/`, `packages/protocols/`.
 
-**Tests.** `core/tests/core_test.cpp` (21 cases) and `tests/integration/test_runtime.py`: crash and power loss, a full disk, a frozen or unplugged board, stale commands, exclusive use, arming. All pass.
+**Tests.** `core/tests/core_test.cpp` (26 cases) and `tests/integration/test_runtime.py`: crash and power loss, a full disk, a frozen or unplugged board, stale commands, exclusive use, arming. All pass.
 
 **Limits.** This phase was finished on macOS. The Linux code paths (bubblewrap, discovery) came later and are part of phase 8.
 
@@ -65,11 +67,11 @@ One section for each phase, updated when it ends. Test results are copied from r
 
 ## Phase 4: Yantra Studio
 
-**Features.** Seven pages, each connected to the service: dashboard; devices with sensors, driver, firmware, history, diagnostics and safety; a 3D workspace with live machines, planned paths, two machines side by side, requests in words, cameras, environment and replay; tasks; a console with an editor, events, the log, every operation of the interface and examples; applications; settings with people, safety, storage, privacy, models, updates and backups. Light and dark, from 400 pixels wide upwards, usable by keyboard. Simulated machines have a dashed edge everywhere; orange is used only for physical hardware and motion.
+**Features.** Eight pages, each connected to the service: dashboard; devices with sensors, driver, firmware, history, diagnostics and safety; a 3D workspace with live machines, planned paths, two machines side by side, requests in words, cameras, environment and replay; tasks; a console with an editor, events, the log, every operation of the interface and examples; applications; the fleet (phase 10); settings with people, safety, storage, privacy, models, updates and backups. Light and dark, from 400 pixels wide upwards, usable by keyboard. Simulated machines have a dashed edge everywhere; orange is used only for physical hardware and motion.
 
 **Files.** `apps/studio/`: Next.js 16 exported as plain files, which the service delivers itself. No cloud and no second server.
 
-**Tests.** 53 unit tests, and 44 tests in a real browser against a real service. Seven of those open every page in three widths and both colour schemes and check it with axe-core. They found, among others, a page that crashed for machines that were never connected, a list of tasks that filled up by checking, and a tab bar that broke with the newest Chrome. All pass now.
+**Tests.** 64 unit tests, and 52 tests in a real browser against a real service. Seven of those open every page in three widths and both colour schemes and check it with axe-core. They found, among others, a page that crashed for machines that were never connected, a list of tasks that filled up by checking, and a tab bar that broke with the newest Chrome. All pass now.
 
 **Limits.** Tested in Chrome only. The browser tests use the simulated machines and a test device that pretends to be hardware; no physical robot was shown.
 
@@ -148,4 +150,52 @@ One section for each phase, updated when it ends. Test results are copied from r
 - The offline rules understand a small English vocabulary and ask when a word is unknown.
 - There is no general object detector and no depth from a single ordinary picture.
 
-**Next phase.** Operating system (phase 8).
+## Phase 8: Operating system
+
+**Features.**
+- *Releases*: one archive for each of Ubuntu on ARM64, Ubuntu on x86-64 and macOS, with locked Python packages and no downloads during the installation. Building twice from the same commit gives the same file. The same content as one signed file is an update.
+- *Installation* on Ubuntu 24.04: services that run without root, a user of their own, a firewall, a profile for the sandbox, access to serial ports and sensors, encrypted access to Studio under the name of the computer.
+- *First setup* from a file on the card or a USB stick, or by answering questions on the screen or a serial line.
+- *Updates* from Studio or the command line. The new release has to answer within two minutes, otherwise the one before comes back together with its data. A power cut at any moment leaves one complete release in use.
+- *When something goes wrong*: a watchdog for the runtime and one for the whole computer, no repeated tasks, a repaired file system, and a recovery menu that opens by itself after three failed starts.
+- *Images* for PCs and for virtual machines with ARM processors, with a signed list of checksums. The script also has a target for Raspberry Pi 5 and 4, which has not been run yet.
+
+**Files.** `os/`, `scripts/{package,image,vm,cross}.sh`, `scripts/release.py`, `sdk/python/yantrastack/{updates,machine}.py`, `tests/image/boot.py`.
+
+**Tests.** `tests/image/boot.py` starts two virtual machines from the finished ARM64 image and does what a person would do: both ways of the first setup, signing in from another computer, applications in their sandbox, a power cut while a robot drives, an update, an update that does not work, two power cuts during updates, going back, recovery and an orderly shutdown. The whole Python suite also runs on Ubuntu 24.04. [TEST_REPORT.md](TEST_REPORT.md) has the results.
+
+**Found on the way.** Writing the test for power cuts showed three weak points: a new release was not forced onto the disk before the switch, Studio would have shown "installing" forever after an interrupted update, and an interrupted way back was not repeated completely.
+
+**Limits.** No image was started on a real computer. Updates of Ubuntu packages cannot be undone.
+
+## Phase 9: Production engineering
+
+**Features.**
+- *Pipeline* for GitHub: tests on Linux with both processors and on macOS, the browser, firmware, ROS 2 and containers; a second one that builds releases and images, starts the PC image in QEMU, and prepares a release page as a draft.
+- *Containers*: one image without root rights, on a file system that it cannot change; monitoring with Prometheus, Grafana and Jaeger, a dashboard and ten alerts; a hub with TLS and PostgreSQL.
+- *Traces* with OpenTelemetry, metrics for faults, a benchmark (`make benchmark`).
+- *Documentation*: a reference that is written from the code, guides, architecture, security, safety, limitations, a checklist for production.
+
+**Files.** `.github/`, `infrastructure/`, `scripts/{docs,version}.py`, `tests/containers/`, `tests/benchmark.py`, `docs/`, and the documents next to this one.
+
+**Tests.** The container tests build the image and start it in six ways, with monitoring and with a hub; the alerts have tests of their own. `tests/unit/test_documents.py` checks that links lead somewhere, that the reference fits the code, and that every driver is in the hardware table.
+
+**Found on the way.** The runtime reported the memory of its drivers as its own. Arguments of applications were not checked. The first dashboard had queries that gave no data. A file that is no key, once trusted, blocked every later check of a signature.
+
+**Limits.** The pipeline never ran on GitHub. No load test, no operation for weeks, no examination from outside.
+
+## Phase 10: Advanced robotics
+
+**Features.**
+- *Fleet*: any computer can be the hub of others. It shows their machines, tasks and events, and can stop or operate them as far as their owners allow. A member works without its hub, and hands in what happened later. An old request is never carried out.
+- *Universal Robots*: an arm with PolyScope 5 through RTDE and small programs that the robot ends by itself when it no longer hears from the computer.
+- *Unitree*: walking with G1 and Go2 through the maker's library, waving with the G1. The robot's own controller keeps the balance.
+- *Walking robots in simulation*: see phase 5.
+
+**Files.** `services/api/yantra_api/{fleet.py,routes/fleet.py}`, `apps/studio/src/components/fleet/`, `drivers/robotic-arms/universal-robots/`, `drivers/humanoids/unitree/`, `tests/standins/`.
+
+**Tests.** 17 tests of the fleet and 4 in the browser: a network that breaks, a wrong clock, a request that arrives too late, a member that was removed. 39 tests of the arm driver, 15 of the walking robots. The programs that imitate the machines were written after the makers' documentation; the one for Unitree uses the maker's own server classes over real DDS.
+
+**Limits.** Neither driver has met a robot or the maker's simulator. The fleet was tested with two computers. There is no shared map and no distribution of work.
+
+**Next.** The first board and the first robot: [ROADMAP.md](ROADMAP.md#what-comes-next).

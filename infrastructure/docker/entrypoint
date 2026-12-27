@@ -1,0 +1,41 @@
+#!/bin/bash
+# Starts the runtime and the API next to each other. If one of them ends, the container ends, and Docker can start it
+# again. Nothing that was running is repeated then.
+#
+#   docker run yantrastack                  the runtime, the API and Studio on port 8787
+#   docker run -it yantrastack yantra help  any other command instead
+set -euo pipefail
+
+if [ "${1:-}" = healthy ]; then # for Docker's health check; the certificate may carry another name than this one
+  exec python - <<'PYTHON'
+import json, os, pathlib, ssl, sys, urllib.request
+about = json.loads(pathlib.Path(os.environ["YANTRA_HOME"], "run/api.json").read_text())
+port = pathlib.Path(os.environ["YANTRA_HOME"], "run/api.port").read_text()
+scheme = about["address"].split(":")[0]
+with urllib.request.urlopen(f"{scheme}://127.0.0.1:{port}/healthz", timeout=4, context=ssl._create_unverified_context()) as answer:
+    sys.exit(0 if json.load(answer)["ok"] else 1)
+PYTHON
+fi
+[ $# -gt 0 ] && exec "$@"
+
+if [ "${YANTRA_VIRTUAL_DEVICES:-yes}" = yes ]; then yantra init >/dev/null; else yantra init --no-virtual >/dev/null; fi
+yantrad --foreground --home "$YANTRA_HOME" --drivers /opt/yantrastack/drivers --drivers "$YANTRA_HOME/drivers" &
+runtime=$!
+asked=no # to stop
+trap 'asked=yes; kill -TERM $(jobs -p) 2>/dev/null || true' TERM INT
+for _ in $(seq 300); do
+  if [ -S "$YANTRA_HOME/run/yantrad.sock" ] && yantra start >/dev/null 2>&1; then break; fi # registers the virtual devices once
+  kill -0 $runtime || exit 1
+  sleep 0.1
+done
+# The port is published by Docker, and by default only to this computer. With a certificate, the API adds TLS itself.
+# shellcheck disable=SC2086  # several options
+python -m yantra_api --host 0.0.0.0 --port "${YANTRA_API_PORT:-8787}" ${YANTRA_API_OPTIONS:---behind-proxy} &
+
+code=0
+wait -n || code=$?
+# shellcheck disable=SC2046  # one word for each process
+kill -TERM $(jobs -p) 2>/dev/null || true
+wait || true
+if [ $asked = yes ]; then exit 0; fi
+exit $code

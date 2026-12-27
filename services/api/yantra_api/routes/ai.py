@@ -87,11 +87,13 @@ def list_providers(who: Who, shared: Shared) -> Any:
 
 @router.get("/ai/settings", response_model=AiSettings)
 def get_ai_settings(who: Who, shared: Shared) -> Any:
+    """Who interprets requests in words, and with which model."""
     return settings(shared)
 
 
 @router.put("/ai/settings", response_model=AiSettings)
 def change_ai_settings(body: AiSettings, who: Admin, shared: Shared) -> Any:
+    """A model server must be in this network. Interpreters outside this computer only get what `GET /ai/providers` says."""
     if body.provider == "local" or body.local_model:
         create("local", url=body.local_url, model=body.local_model or "?")  # refuses addresses outside this network
     with shared.db.session() as s:
@@ -125,6 +127,7 @@ def store_credential(name: str, body: Secret, who: Admin, shared: Shared) -> Don
 
 @router.delete("/credentials/{name}", tags=["ai"])
 def delete_credential(name: str, who: Admin, shared: Shared) -> Done:
+    """The service that needed it cannot be used until there is a new one."""
     with shared.db.session() as s:
         s.execute(delete(Credential).where(Credential.name == name))
     note(shared, who, "credentials.delete", name)
@@ -144,11 +147,13 @@ def make_proposal(body: NewProposal, who: Operator, shared: Shared) -> Any:
 
 @router.get("/ai/proposals", response_model=list[ProposalOut])
 def list_proposals(who: Who, shared: Shared, limit: int = Query(50, ge=1, le=200)) -> Any:
+    """Requests in words and what became of them, newest first."""
     return [p.to_json() for p in Store(shared.settings.home).recent(limit)]
 
 
 @router.get("/ai/proposals/{proposal}", response_model=ProposalOut)
 def get_proposal(proposal: str, who: Who, shared: Shared) -> Any:
+    """One proposal with its steps, checks, rehearsal and report."""
     return Store(shared.settings.home).load(proposal).to_json()
 
 
@@ -173,6 +178,7 @@ def _run(shared: Any, assistant: Assistant, p: Proposal, who: Identity) -> None:
 
 @router.post("/ai/proposals/{proposal}/reject", response_model=ProposalOut)
 def reject_proposal(proposal: str, who: Operator, shared: Shared) -> Any:
+    """Decide against a proposal. Nothing moves."""
     p = Assistant(shared.settings.home).reject(proposal, who.actor)
     note(shared, who, "ai.reject", p.device, {"proposal": p.id})
     return p.to_json()
@@ -222,6 +228,7 @@ def track(who: Who, shared: Shared, device: str, camera: str = "top") -> Any:
 
 @router.get("/ai/models", response_model=list[ModelOut])
 def list_models(who: Who, shared: Shared) -> Any:
+    """Models on this computer, with their purpose, origin and measurements."""
     return [e.to_json() for e in shared.models.list()]
 
 
@@ -252,6 +259,7 @@ def _add(shared: Any, who: Identity, path: Path) -> Any:
 
 @router.delete("/ai/models/{name}/{version}")
 def remove_model(name: str, version: str, who: Admin, shared: Shared) -> Done:
+    """Only models that somebody added can be removed."""
     shared.models.remove(name, version)
     with shared.db.session() as s:
         s.execute(delete(AiModel).where(AiModel.name == name, AiModel.version == version))

@@ -40,6 +40,7 @@ ISSUE = Path("/etc/issue.d/yantrastack.issue")
 EVERYWHERE = "0.0.0.0"  # noqa: S104 - only together with a certificate, which the API insists on
 SERVICES = ("yantra-api.service", "yantrad.service")
 REQUEST = Path("updates/request.json")  # below HOME: what the API asks the updater to do
+GIVES_UP_AFTER = 4  # starts of the same service
 CERTIFICATE_DAYS = 800  # browsers refuse certificates that are valid for longer than 825
 Json = dict[str, Any]
 
@@ -121,7 +122,9 @@ def _reserved(name: str) -> bool:
 def netplan(network: Json) -> str:
     """Settings for Ubuntu's network service. JSON is valid YAML, so nothing can be quoted wrongly."""
     out: Json = {"version": 2}
-    cable: Json = {"match": {"name": "e*"}, "dhcp4": "address" not in network, "optional": True}
+    # Known to the router by the hardware address, so that an address can be reserved before the first start.
+    automatic = {"dhcp-identifier": "mac", "optional": True}
+    cable: Json = {"match": {"name": "e*"}, "dhcp4": "address" not in network, **automatic}
     if "address" in network:
         cable |= {"addresses": [network["address"]]}
         if "gateway" in network:
@@ -130,7 +133,7 @@ def netplan(network: Json) -> str:
             cable["nameservers"] = {"addresses": network["dns"]}
     out["ethernets"] = {"cable": cable}
     if wifi := network.get("wifi"):
-        out["wifis"] = {"wlan0": {"dhcp4": True, "optional": True, "regulatory-domain": wifi["country"], "access-points": {wifi["name"]: {"password": wifi["password"]}}}}
+        out["wifis"] = {"wlan0": {"dhcp4": True, **automatic, "regulatory-domain": wifi["country"], "access-points": {wifi["name"]: {"password": wifi["password"]}}}}
     return json.dumps({"network": out}, indent=2) + "\n"
 
 
@@ -190,6 +193,7 @@ def set_up(plan: Json, say: Callable[[str], None] = print) -> None:
     write(Path("/etc/hosts"), "\n".join([*hosts, f"127.0.1.1 {name}"]) + "\n")
     if "timezone" in plan:
         run("timedatectl", "set-timezone", plan["timezone"])
+        write(Path("/etc/timezone"), plan["timezone"] + "\n")  # older programs look here
 
     if network := plan.get("network"):
         say("Network: " + ", ".join(filter(None, [f"Wi-Fi {network['wifi']['name']}" if "wifi" in network else "", network.get("address", "")])))
@@ -402,6 +406,16 @@ def api_answers() -> Json | None:
         connection.close()
 
 
+def ends_again_and_again() -> str:
+    """A service that systemd has started several times will not work later either."""
+    for unit, name in (("yantrad.service", "The runtime"), ("yantra-api.service", "The API")):
+        times = run("systemctl", "show", "--property=NRestarts", "--value", unit, check=False).strip()
+        if times.isdigit() and int(times) >= GIVES_UP_AFTER:
+            said = run("systemctl", "show", "--property=ExecMainStatus", "--value", unit, check=False).strip()
+            return f"{name} ended {times} times right after its start (exit code {said})"
+    return ""
+
+
 def health(patience_s: float = 120) -> Json:
     """Wait until the runtime and the API work with this release. Raises the first problem if they do not."""
     deadline = time.monotonic() + patience_s
@@ -422,6 +436,8 @@ def health(patience_s: float = 120) -> Json:
                 problem = "Studio and the API do not answer" if not answer else "The API works, but not its database or the runtime"
         if not problem:
             return {"ok": True, "version": __version__}
+        if again := ends_again_and_again():
+            raise YantraError("UNHEALTHY", again)
         if time.monotonic() > deadline:
             raise YantraError("UNHEALTHY", problem)
         time.sleep(1)
@@ -441,41 +457,47 @@ def busy() -> str:
     return "A robot is armed for motion. Disarm it first." if status["safety"]["armed"] else ""
 
 
-def update(path: Path) -> Json:
-    """Install a signed release, start it and check it. If it does not work, the release before is put back with its data."""
-    need_root()
-    info, _ = updates.check(path, SETTINGS)
+def _change(version: str, switch: Callable[[Callable[[], None]], Json]) -> Json:
+    """Change the release, start it and check it. If it does not work, os/recovery/guard puts the one before back, with its data.
+    The guard does the same at the next start of the computer, if the power fails in between."""
     if why := busy():
         raise updates.UpdateError("BUSY", why)
-    saved = json.loads(as_service("--json", "backup", "create", "--reason", f"before {info['version']}"))["backup"]
+    older = updates.state()["previous"] or ""
+    saved = json.loads(as_service("--json", "backup", "create", "--reason", f"before {version}"))["backup"]
 
     def before_switch() -> None:
         run("systemctl", "stop", *SERVICES)
-        write(STATE / "pending", f"{info['version']}\n{Path(saved).name}\n")
+        write(STATE / "pending", f"{version}\n{Path(saved).name}\n{older}\n")
 
     try:
-        done = updates.install(path, home=SETTINGS, before_switch=before_switch)
+        done = switch(before_switch)
         run(updates.prefix() / "current/share/system/apply.sh")
         write(STATE / "starts", "0\n")
         run("systemctl", "start", "--no-block", *reversed(SERVICES))
         run("/usr/lib/yantrastack/guard", "health", check=False)
     finally:
         run("systemctl", "start", "--no-block", *reversed(SERVICES), check=False)
+    updates.tidy()
     result = last_update() or {}
-    if not result.get("ok") or result.get("version") != info["version"]:
-        raise updates.UpdateError("UPDATE_UNDONE", f"Release {info['version']} did not work here, so {done['previous']} is in use again. The reason: {result.get('error') or 'unknown'}.")
+    if not result.get("ok") or result.get("version") != version:
+        raise updates.UpdateError("UPDATE_UNDONE", f"Release {version} did not work here, so {updates.state()['current']} is in use again. The reason: {result.get('error') or 'unknown'}.")
     return done
 
 
-def go_back() -> Json:
+def update(path: Path) -> Json:
+    """Install a signed release."""
     need_root()
-    if why := busy():
-        raise updates.UpdateError("BUSY", why)
-    if not updates.state()["previous"]:
+    info, _ = updates.check(path, SETTINGS)
+    return _change(info["version"], lambda before_switch: updates.install(path, home=SETTINGS, before_switch=before_switch))
+
+
+def go_back() -> Json:
+    """Use the release before again."""
+    need_root()
+    there = updates.state()["previous"]
+    if not there:
         raise updates.UpdateError("NO_OLDER_VERSION", "There is no previous release to go back to.")
-    run("/usr/lib/yantrastack/guard", "rollback", "Somebody asked for it")
-    now = updates.state()
-    return {"version": now["current"], "previous": now["previous"]}
+    return _change(there, lambda before_switch: updates.rollback(before_switch=before_switch))
 
 
 def last_update() -> Json | None:

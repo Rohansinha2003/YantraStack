@@ -22,7 +22,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 import yaml
-from cryptography.exceptions import InvalidSignature
+from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
@@ -82,14 +82,43 @@ def load_key(name: str, home: Path | None = None) -> Ed25519PrivateKey:
     return key
 
 
+def _public_key(pem: bytes) -> Ed25519PublicKey | None:
+    try:
+        key = serialization.load_pem_public_key(pem)
+    except (ValueError, UnsupportedAlgorithm):
+        return None
+    return key if isinstance(key, Ed25519PublicKey) else None
+
+
 def trusted_keys(home: Path | None = None) -> dict[str, tuple[str, Ed25519PublicKey]]:
-    """Key ID to (name, key) for every key this computer trusts."""
-    out = {}
-    for path in sorted((keys_dir(home) / "trusted").glob("*.pub")):
-        key = serialization.load_pem_public_key(path.read_bytes())
-        if isinstance(key, Ed25519PublicKey):
-            out[key_id(key)] = (path.stem, key)
-    return out
+    """Key ID to (name, key) for every key this computer trusts. A file that is no key counts as not trusted."""
+    found = ((path.stem, _public_key(path.read_bytes())) for path in sorted((keys_dir(home) / "trusted").glob("*.pub")))
+    return {key_id(key): (name, key) for name, key in found if key}
+
+
+def trust(name: str, pem: bytes, home: Path | None = None) -> str:
+    """Accept packages that are signed with this public key. Returns its ID."""
+    key = _public_key(pem)
+    if key is None:
+        raise PackageError("INVALID_KEY", "This is not an Ed25519 public key.")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,62}", name):
+        raise PackageError("INVALID_REQUEST", "The name of a key has letters, digits, dots, hyphens and underscores.")
+    known = trusted_keys(home)
+    if key_id(key) in known:
+        raise PackageError("KEY_EXISTS", f"This key is trusted already, under the name {known[key_id(key)][0]}.")
+    target = keys_dir(home) / "trusted" / f"{name}.pub"
+    if target.exists():
+        raise PackageError("KEY_EXISTS", f"Another key is called {name}. If this one replaces it, first run: yantra package distrust {name}")
+    target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    target.write_bytes(public_pem(key))
+    return key_id(key)
+
+
+def distrust(name: str, home: Path | None = None) -> None:
+    """Refuse packages that are signed with this key from now on."""
+    if name not in {known for known, _ in trusted_keys(home).values()}:
+        raise PackageError("UNKNOWN_KEY", f"No trusted key is called {name}. See: yantra package trusted")
+    (keys_dir(home) / "trusted" / f"{name}.pub").unlink()
 
 
 def sign(data: bytes, key: Ed25519PrivateKey) -> dict[str, str]:

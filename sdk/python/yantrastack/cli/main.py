@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import platform
 import re
 import shutil
 import signal
@@ -69,7 +70,7 @@ def cmd_doctor(a: Args) -> None:
     checks = service.doctor(home_dir())
     show.data(checks, show.table(["check", "result", "message"], [(c["check"], show.state(c["result"]), c["message"]) for c in checks]))
     if a.report:
-        show.note(f"Report written to {service.report(home_dir(), Path(a.report))}. It holds logs and device names but no keys or tokens.")
+        show.note(f"Report written: {service.report(home_dir(), Path(a.report)).name}. It holds logs and device names but no keys or tokens.")
     if any(c["result"] == "fail" for c in checks):
         raise SystemExit(EXIT["failed"])
 
@@ -77,7 +78,7 @@ def cmd_doctor(a: Args) -> None:
 def cmd_studio(a: Args) -> None:
     s = service.studio(home_dir(), a.port)
     show.data(s, f"Studio is running at {s['url']}\nSign in once with: {s['sign_in']}")
-    if s["port"] != a.port:
+    if a.port and s["port"] != a.port:
         show.note(f"It was already running, so it stays on port {s['port']}.")
     if not a.no_browser and not show.as_json:
         webbrowser.open(s["sign_in"])
@@ -307,10 +308,13 @@ def parse_value(text: str, spec: dict[str, Any]) -> Any:
         return text
     if kind == "boolean":
         return text.lower() in ("true", "yes", "on", "1")
-    m = re.fullmatch(r"([-+\d.,eE\s]+?)\s*([a-zA-Z/%]*)(?:@(\w+))?", text)
-    if not m:
+    m = re.fullmatch(r"([-+\d.,eE\s]+?)\s*((?:[a-zA-Z/%]+(?: [a-zA-Z/%]+)*(?:\^\d)?)?)(?:@(\w+))?", text)  # units such as "N s" and "m/s^2" too
+    try:
+        numbers = [float(v) for v in m[1].split(",")] if m else []
+    except ValueError:
+        numbers = []
+    if not m or not numbers:
         raise InvalidArguments("TYPE_MISMATCH", f"{text!r} is not a number.")
-    numbers = [float(v) for v in m[1].split(",")]
     value: Any = tuple(numbers) if kind in ("vector3", "numbers") else int(numbers[0]) if kind == "integer" else numbers[0]
     unit = spec.get("unit", "1")
     if unit == "1":
@@ -388,7 +392,12 @@ def cmd_tasks(a: Args) -> None:
 def app_args(r: Runtime, name: str, device: str | None, values: list[str]) -> dict[str, Any]:
     if device:
         Robot.connect(device, r)  # applications cannot bring a device online themselves
-    return {"app": name, "device": device or "", "args": pairs(values, "Arguments")}
+    args, declared = pairs(values, "Arguments"), r.call("apps.get", app=name)["manifest"].get("args", {})
+    for item in values:
+        key, _, text = item.partition("=")
+        if declared.get(key, {}).get("type") == "string" and not isinstance(args[key], str):  # a name such as 2026
+            args[key] = text
+    return {"app": name, "device": device or "", "args": args}
 
 
 def wait_for_app(r: Runtime, name: str, run: str) -> None:
@@ -419,6 +428,17 @@ def wait_for_app(r: Runtime, name: str, run: str) -> None:
         signal.signal(signal.SIGINT, before)
 
 
+def _folder(path: str) -> Path:
+    """The examples that come with a release are found by their short path from everywhere: examples/apps/..."""
+    return Path(path) if Path(path).exists() or not (root() / path).is_dir() else root() / path
+
+
+def _install(source: Path, r: Runtime, *, allow_unsigned: bool = False) -> dict[str, Any]:
+    if source.is_dir():  # a folder is packaged and signed with this computer's own developer key
+        source = packaging.build(source, home_dir() / "tmp" / f"{source.resolve().name}.yapp", packaging.load_key("developer"))
+    return packaging.install(source, r, allow_unsigned=allow_unsigned)
+
+
 def cmd_apps(a: Args) -> None:
     act = a.action or "list"
     with Runtime() as r:
@@ -428,11 +448,7 @@ def cmd_apps(a: Args) -> None:
                 (x["name"], x["version"], show.state(x["state"]), ", ".join(x["manifest"].get("requires", {}).get("capabilities", [])), x["manifest"].get("description", "")[:70]) for x in apps],
                 "No applications installed. Try: yantra apps install examples/apps/pick-and-place"))
         elif act == "install":
-            source = Path(a.path)
-            package = source
-            if source.is_dir():  # a folder is packaged and signed with this computer's own developer key
-                package = packaging.build(source, home_dir() / "tmp" / f"{source.resolve().name}.yapp", packaging.load_key("developer"))
-            app = packaging.install(package, r, allow_unsigned=a.allow_unsigned)
+            app = _install(_folder(a.path), r, allow_unsigned=a.allow_unsigned)
             m = app["manifest"]
             show.data(app, f"Installed {app['name']} {app['version']}, signed by {m.get('signed_by', 'nobody')}.\nIt may use: {', '.join(m.get('permissions', [])) or 'nothing'}")
         elif act == "show":
@@ -458,7 +474,7 @@ def cmd_apps(a: Args) -> None:
 
 def cmd_run(a: Args) -> None:
     """A script, an application folder, the name of an installed application, or a yantra/v1 task file."""
-    path = Path(a.target)
+    path = _folder(a.target)
     if path.suffix == ".json" and path.exists():
         document = json.loads(path.read_text())
         if not compat.is_v1(document):
@@ -483,7 +499,10 @@ def cmd_run(a: Args) -> None:
             manifest = packaging.read_manifest(path)
             packaging.check_dependencies(manifest)
             name = manifest["name"]
-            r.call("apps.install", name=name, version=manifest["version"], path=str(path.resolve()), manifest=manifest)  # runs in place, still sandboxed
+            if machine.managed():  # the services cannot see the folders of a person
+                _install(path, r)
+            else:  # runs in place, still sandboxed
+                r.call("apps.install", name=name, version=manifest["version"], path=str(path.resolve()), manifest=manifest)
         app = r.call("apps.start", **app_args(r, name, a.device, a.args))
         wait_for_app(r, name, app["run"]["id"])
 
@@ -493,14 +512,14 @@ def cmd_package(a: Args) -> None:
         kid = packaging.create_key(a.name)
         show.data({"name": a.name, "key_id": kid}, f"Created signing key {a.name} ({kid}). Share keys/trusted/{a.name}.pub, never {a.name}.pem.")
     elif a.action == "trust":
-        target = packaging.keys_dir() / "trusted" / f"{a.name}.pub"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(Path(a.file).read_bytes())
-        ids = [k for k, (name, _) in packaging.trusted_keys().items() if name == a.name]
-        if not ids:
-            target.unlink()
-            raise InvalidArguments("INVALID_REQUEST", f"{a.file} is not an Ed25519 public key.")
-        show.data({"name": a.name, "key_id": ids[0]}, f"Packages signed by {a.name} ({ids[0]}) can now be installed.")
+        kid = packaging.trust(a.name, Path(a.file).read_bytes())
+        show.data({"name": a.name, "key_id": kid}, f"Packages signed by {a.name} ({kid}) can now be installed.")
+    elif a.action == "trusted":
+        keys = [{"name": name, "key_id": kid} for kid, (name, _) in packaging.trusted_keys().items()]
+        show.data(keys, show.table(["name", "key"], [(k["name"], k["key_id"]) for k in keys], "No key is trusted. Create your own with: yantra package key NAME"))
+    elif a.action == "distrust":
+        packaging.distrust(a.name)
+        show.data({"name": a.name}, f"Packages signed by {a.name} are refused from now on. What is installed already stays until you uninstall it.")
     elif a.action == "build":
         path = packaging.build(Path(a.path), Path(a.output) if a.output else None, None if a.unsigned else packaging.load_key(a.key))
         show.data({"package": str(path)}, f"Built {path}" + (" (unsigned)" if a.unsigned else f", signed with {a.key}"))
@@ -630,9 +649,72 @@ def cmd_users(a: Args) -> None:
     elif a.action == "remove":
         access.remove_user(home_dir(), a.name)
         show.data({"removed": a.name}, f"Removed {a.name}.")
+    elif a.action == "token":
+        made = access.create_token(home_dir(), a.label, a.role, a.days)
+        show.data(made, made["token"])
+        if not show.as_json:  # apart from the token, which may go straight into a file
+            print(f"Anyone with this token can use the API as {a.role} for {a.days} days. It is shown only once; end it in Studio under Settings.", file=sys.stderr)
     else:
         users = access.list_users(home_dir())
         show.data(users, show.table(["user", "role", "created"], [(u["name"], u["role"], show.ago(u["created_at"])) for u in users], "No users. Add one with: yantra users add NAME --role operator"))
+
+
+def cmd_fleet(a: Args) -> None:
+    from yantra_api import fleet
+
+    home = home_dir()
+    if a.action == "code":
+        with fleet.local_hub(home) as hub:
+            made = hub.create_code("local")
+        if machine.managed():
+            here = {"address": f"https://{platform.node()}.local", "certificate": machine.fingerprint()}
+        else:
+            here = service.address(home) or {"address": "ADDRESS", "certificate": None}
+        command = f"yantra fleet join {here['address']} --code {made['code']}" + (f" --certificate {here['certificate']}" if here["certificate"] else "")
+        show.data({"code": made["code"], "expires_at": int(made["expires_at"].timestamp() * 1000), "certificate": here["certificate"] or "", "command": command},
+                  f"Within 15 minutes, on the computer that should report to this one:\n\n  {command}")
+        if here["address"] == "ADDRESS":
+            show.note("The service of this computer does not run, so nobody can join yet. Start it with: yantra studio")
+        elif here["address"].startswith("http://"):
+            show.note("The service listens only for this computer itself, which is enough for a second folder on it. For other computers, see docs/fleet.md.")
+    elif a.action == "join":
+        certificate = a.certificate
+        if not certificate and a.hub.startswith("https://") and (certificate := fleet.certificate_of(a.hub)):
+            shown = ":".join(certificate[i:i + 2] for i in range(0, 64, 2)).upper()
+            if not sys.stdin.isatty():
+                raise InvalidArguments("CONFIRMATION_REQUIRED", f"{a.hub} shows a certificate with the SHA-256 {shown}. If Studio on that computer shows the same under Fleet, add it: --certificate {shown}")
+            print(f"{a.hub} shows a certificate with this SHA-256:\n  {shown[:47]}\n  {shown[48:]}\nCompare it with the one that Studio on that computer shows under Fleet.")
+            if input("Is it the same? (yes/no) ").strip().lower() != "yes":
+                raise InvalidArguments("CONFIRMATION_REQUIRED", "Not confirmed. This computer did not join, and nothing was sent.")
+        done = fleet.join(home, a.hub, a.code, a.name or platform.node().split(".")[0], a.allow, certificate)
+        if not machine.managed():
+            service.start(home)
+            service.serve(home)
+        meaning = {"watch": "It can see this computer and change nothing", "stop": "It can see this computer, and stop tasks and applications", "operate": "It can see this computer, and run and stop tasks and applications"}[a.allow]
+        show.data(done, f"This computer is now {done['name']} in the fleet of {done['hub_name']}. {meaning}.")
+    elif a.action == "allow":
+        done = fleet.permit(home, a.level)
+        show.data(done, f"{done['hub_name']} may now {a.level}.")
+    elif a.action == "leave":
+        done = fleet.leave(home)
+        show.data(done, f"This computer no longer reports to {done['left']}.")
+        if not done["hub_was_told"]:
+            show.note("The hub could not be reached. Remove this computer there, too, in Studio under Fleet.")
+    elif a.action == "stop":
+        done = fleet.ask(home, a.name, "stop_all", {})
+        said = {"done": f"{a.name} stopped {len((done['result'] or {}).get('stopped', []))} tasks, applications and armed machines.", "refused": f"{a.name} refused: {(done['result'] or {}).get('message')}"}
+        show.data({k: done[k] for k in ("id", "state", "result")}, said.get(done["state"], f"{a.name} did not answer. Nobody knows whether anything was stopped."))
+        if done["state"] != "done":
+            raise SystemExit(EXIT["failed"])
+    else:
+        with fleet.local_hub(home) as hub:
+            nodes = hub.nodes()
+        member = fleet.membership(home)
+        rows = [(n["name"] + (" (this computer)" if n["local"] else ""), show.state("online" if n["online"] else "offline"), n["version"], f"{n['online_devices']} of {n['devices']}", str(n["active_tasks"]), "" if n["local"] else n["allow"], n["problem"]) for n in nodes]
+        text = show.table(["computer", "state", "version", "devices online", "tasks", "fleet may", ""], rows, "No computers yet.")
+        if member:
+            text += f"\n\nThis computer reports to {member['hub']} as {member['name']}, which may {member['allow']} here. " + ("Connected." if member["connected"] else f"Not connected: {member['message']}")
+        show.data({"membership": member, "computers": [{k: int(v.timestamp() * 1000) if hasattr(v, "timestamp") else v for k, v in n.items()} for n in nodes]}, text)
 
 
 def cmd_ask(a: Args) -> None:
@@ -729,8 +811,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("doctor", cmd_doctor, "check the installation")
     p.add_argument("--report", metavar="FILE.zip", help="also write a diagnostic report")
     p = add("studio", cmd_studio, "open Yantra Studio in the browser")
-    p.add_argument("--port", type=int, default=8787)
-    p.add_argument("--no-browser", action="store_true")
+    p.add_argument("--port", type=int, help="default: 8787, or a free one if that is taken")
+    p.add_argument("--no-browser", action="store_true", help="only print the address")
 
     act = actions(add("devices", cmd_devices, "list and manage devices"))
     act("list", "list registered devices")
@@ -738,25 +820,25 @@ def build_parser() -> argparse.ArgumentParser:
         act(name, text).add_argument("device")
     p = act("add", "register a device")
     p.add_argument("device")
-    p.add_argument("--driver", required=True)
+    p.add_argument("--driver", required=True, help="see: yantra drivers list")
     p.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="driver setting, such as port=/dev/ttyACM0 or max_speed=0.4m/s")
-    p.add_argument("--no-auto-connect", action="store_true")
+    p.add_argument("--no-auto-connect", action="store_true", help="do not connect it when the runtime starts")
     p = act("read", "read its current state")
     p.add_argument("device")
     p.add_argument("--query", help="ask for something specific, such as digital")
     p.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="parameter of the query, such as pin=7")
     p = act("watch", "print its state as it changes")
     p.add_argument("device")
-    p.add_argument("--hz", type=float, default=2)
+    p.add_argument("--hz", type=float, default=2, help="how often a second, 0.1 to 60 (2)")
     p = act("commission", "record that a person has checked a physical machine", parents=[yes])
     p.add_argument("device")
-    p.add_argument("--approved-by")
-    p.add_argument("--notes", default="")
-    for flag in ("--emergency-stop-tested", "--limits-reviewed", "--risk-assessment-done"):
-        p.add_argument(flag, action="store_true")
+    p.add_argument("--approved-by", metavar="NAME", help="who has checked it")
+    p.add_argument("--notes", default="", help="anything the next person should know")
+    for flag, text in (("--emergency-stop-tested", "the independent emergency stop was pressed and it worked"), ("--limits-reviewed", "speeds, workspace and payload suit this place"), ("--risk-assessment-done", "somebody qualified has assessed the risks")):
+        p.add_argument(flag, action="store_true", help=text)
     p = act("arm", "allow a commissioned machine to move for a short time", parents=[yes])
     p.add_argument("device")
-    p.add_argument("--ttl", type=int, default=60, help="seconds")
+    p.add_argument("--ttl", type=int, default=60, help="for how many seconds (60)")
     add("discover", cmd_discover, "find USB devices")
     p = add("connect", cmd_devices, "connect a device")
     p.set_defaults(action="connect")
@@ -769,61 +851,61 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-test", action="store_true", help="skip the checks")
     p = act("test", "run the driver checks")
     p.add_argument("path")
-    p.add_argument("--set", action="append", default=[], metavar="NAME=VALUE")
+    p.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="driver setting that the checks shall use")
 
     act = actions(add("apps", cmd_apps, "install and run applications"))
     act("list", "list installed applications")
     p = act("install", "install a .yapp package or an application folder")
     p.add_argument("path")
-    p.add_argument("--allow-unsigned", action="store_true")
+    p.add_argument("--allow-unsigned", action="store_true", help="accept it without knowing who made it")
     for name, text in (("show", "show one application"), ("stop", "stop an application"), ("rollback", "go back to the previous version")):
         act(name, text).add_argument("app")
     p = act("start", "start an application in the background")
     p.add_argument("app")
-    p.add_argument("--device")
-    p.add_argument("args", nargs="*", metavar="NAME=VALUE")
+    p.add_argument("--device", help="the robot or board it shall use")
+    p.add_argument("args", nargs="*", metavar="NAME=VALUE", help="see: yantra apps show APP")
     p = act("logs", "show what an application printed")
     p.add_argument("app")
-    p.add_argument("-n", "--lines", type=int, default=50)
-    p.add_argument("-f", "--follow", action="store_true")
+    p.add_argument("-n", "--lines", type=int, default=50, help="how many (50)")
+    p.add_argument("-f", "--follow", action="store_true", help="keep printing new lines")
     p = act("uninstall", "remove an application")
     p.add_argument("app")
-    p.add_argument("--delete-data", action="store_true")
+    p.add_argument("--delete-data", action="store_true", help="also delete what it has stored")
 
     running = argparse.ArgumentParser(add_help=False, parents=[yes])
     running.add_argument("--plan-only", action="store_true", help="check without running")
     p = add("run", cmd_run, "run a script, an application, or a yantra/v1 task file", parents=[running])
-    p.add_argument("target")
-    p.add_argument("--device")
-    p.add_argument("args", nargs="*", metavar="NAME=VALUE")
+    p.add_argument("target", help="file.py, file.yaml, or the name or folder of an application")
+    p.add_argument("--device", help="the robot or board it shall use")
+    p.add_argument("args", nargs="*", metavar="NAME=VALUE", help="arguments of the program")
     act = actions(add("tasks", cmd_tasks, "list, run and stop tasks"))
     p = act("list", "list recent tasks")
-    p.add_argument("--active", action="store_true")
-    p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--active", action="store_true", help="only those that wait or run")
+    p.add_argument("--limit", type=int, default=20, help="how many (20)")
     for name, text in (("show", "show one task and its history"), ("cancel", "stop a task"), ("pause", "pause a task"), ("resume", "resume a paused task")):
         act(name, text).add_argument("task")
     p = act("run", "run one operation", parents=[running])
     p.add_argument("device")
     p.add_argument("capability", help="such as arm.move_to")
     p.add_argument("args", nargs="*", metavar="NAME=VALUE", help="such as target=0.1,0,0.2m or yaw=90deg")
-    p.add_argument("--timeout", type=float, default=120)
+    p.add_argument("--timeout", type=float, default=120, help="stop it after so many seconds (120)")
 
     p = add("simulate", cmd_simulate, "open a simulated robot", parents=[running])
     p.add_argument("device", nargs="?", default="sim-arm-01")
     p.add_argument("--app", help="application folder or name to run on it")
     p.add_argument("--headless", action="store_true", help="do not open Studio")
-    p.add_argument("--port", type=int, default=8787)
-    p.add_argument("--no-browser", action="store_true")
-    p.add_argument("args", nargs="*", metavar="NAME=VALUE")
+    p.add_argument("--port", type=int, help="default: 8787, or a free one if that is taken")
+    p.add_argument("--no-browser", action="store_true", help="only print the address")
+    p.add_argument("args", nargs="*", metavar="NAME=VALUE", help="arguments of the application")
     p = add("ask", cmd_ask, "describe a task in words and review the plan", parents=[yes])
-    p.add_argument("text")
-    p.add_argument("--device", default="sim-arm-01")
+    p.add_argument("text", help="for example: put the red box on the second shelf")
+    p.add_argument("--device", default="sim-arm-01", help="which robot shall do it (sim-arm-01)")
     p.add_argument("--provider", default="offline", choices=["offline", "claude", "local"], help="who interprets the words: rules on this computer (default), Claude, or a model server on this computer")
     p.add_argument("--share-picture", action="store_true", help="also send the camera picture to the provider")
     p.add_argument("--hardware", action="store_true", help="confirm that a physical machine may move")
     p = add("see", cmd_see, "find objects in a robot's camera picture")
     p.add_argument("device", nargs="?", default="sim-arm-01")
-    p.add_argument("--camera", default="top")
+    p.add_argument("--camera", default="top", help="which of its cameras (top)")
     p.add_argument("--model", default="", help="also ask a model for the shapes, such as shapes")
     p.add_argument("--save", metavar="FILE.png", help="keep the picture with the results drawn into it")
     act = actions(add("models", cmd_models, "manage AI models on this computer"))
@@ -831,53 +913,55 @@ def build_parser() -> argparse.ArgumentParser:
     act("show", "what a model is, and how it was trained and measured").add_argument("model")
     p = act("benchmark", "measure its speed on this computer")
     p.add_argument("model")
-    p.add_argument("--runs", type=int, default=200)
-    p.add_argument("--processor", choices=["cpu", "gpu"], default="cpu")
+    p.add_argument("--runs", type=int, default=200, help="how many pictures (200)")
+    p.add_argument("--processor", choices=["cpu", "gpu"], default="cpu", help="where it shall run (cpu)")
     p = act("package", "make a signed .ymodel package from a folder with model.json")
     p.add_argument("path")
-    p.add_argument("-o", "--output")
-    p.add_argument("--key", default="developer")
+    p.add_argument("-o", "--output", metavar="FILE", help="where to write it (this folder)")
+    p.add_argument("--key", default="developer", help="signing key, see: yantra package key (developer)")
     p = act("add", "add a .ymodel package")
     p.add_argument("path")
-    p.add_argument("--allow-unsigned", action="store_true")
+    p.add_argument("--allow-unsigned", action="store_true", help="accept it without knowing who made it")
     p = act("remove", "remove a model that was added")
     p.add_argument("model")
     p.add_argument("version")
     p = add("logs", cmd_logs, "show the runtime's log")
-    p.add_argument("-n", "--lines", type=int, default=50)
-    p.add_argument("-f", "--follow", action="store_true")
-    p.add_argument("--level", choices=["debug", "info", "warning", "error"], default="info")
-    p.add_argument("--component")
+    p.add_argument("-n", "--lines", type=int, default=50, help="how many (50)")
+    p.add_argument("-f", "--follow", action="store_true", help="keep printing new lines")
+    p.add_argument("--level", choices=["debug", "info", "warning", "error"], default="info", help="smallest severity (info)")
+    p.add_argument("--component", help="only one part, such as scheduler")
     p = add("monitor", cmd_monitor, "watch devices, tasks and events live")
     p.add_argument("--topic", default="*", help="with --json: which events to print")
-    p.add_argument("--once", action="store_true")
+    p.add_argument("--once", action="store_true", help="print the present state and end")
     p = add("config", cmd_config, "read and change settings", parents=[yes])
     p.add_argument("action", choices=["get", "set"], nargs="?", default="get")
-    p.add_argument("key", nargs="?")
-    p.add_argument("value", nargs="?")
+    p.add_argument("key", nargs="?", help="such as runtime.log_level; without it all are shown")
+    p.add_argument("value", nargs="?", help="for set")
 
     act = actions(add("package", cmd_package, "build and check application packages"), required=True)
     p = act("build", "build a signed .yapp package")
     p.add_argument("path")
-    p.add_argument("-o", "--output")
-    p.add_argument("--key", default="developer")
-    p.add_argument("--unsigned", action="store_true")
+    p.add_argument("-o", "--output", metavar="FILE", help="where to write it (this folder)")
+    p.add_argument("--key", default="developer", help="signing key, see: yantra package key (developer)")
+    p.add_argument("--unsigned", action="store_true", help="for your own tests; others have to allow it")
     act("verify", "check a package").add_argument("path")
     act("key", "create a signing key").add_argument("name")
     p = act("trust", "trust another publisher's public key")
     p.add_argument("name")
     p.add_argument("file")
+    act("trusted", "list the keys that this computer trusts")
+    act("distrust", "refuse packages signed with a key from now on").add_argument("name")
     act = actions(add("firmware", cmd_firmware, "build and upload Yantra Micro firmware"), required=True)
     act("build", "compile and sign firmware").add_argument("board", choices=["uno", "nano", "mega", "esp32", "stm32"])
     p = act("upload", "write firmware to a board", parents=[yes])
     p.add_argument("file")
-    p.add_argument("--port", required=True)
+    p.add_argument("--port", required=True, help="see: yantra discover")
     p.add_argument("--force", action="store_true", help="upload even if the board identifies as another type")
     p = add("new", cmd_new, "create an application or driver from a template")
     p.add_argument("kind", choices=["app", "driver"])
     p.add_argument("name")
-    p.add_argument("--path")
-    p.add_argument("--publisher", default="Your name")
+    p.add_argument("--path", help="folder to create (its name, here)")
+    p.add_argument("--publisher", default="Your name", help="who makes it")
     act = actions(add("backup", cmd_backup, "save and restore settings, history and applications"))
     act("list", "list backups")
     act("create", "make a backup now").add_argument("--reason", default="manual", help="a few words that become part of its name")
@@ -886,8 +970,24 @@ def build_parser() -> argparse.ArgumentParser:
     act("list", "list users")
     p = act("add", "add a user")
     p.add_argument("name")
-    p.add_argument("--role", choices=["admin", "operator", "viewer"], default="operator")
+    p.add_argument("--role", choices=["admin", "operator", "viewer"], default="operator", help="what they may do (operator)")
     act("remove", "remove a user").add_argument("name")
+    p = act("token", "create an API token for a script or a monitoring system")
+    p.add_argument("label", help="what it is for, such as prometheus")
+    p.add_argument("--role", choices=["admin", "operator", "viewer"], default="viewer", help="what it may do (viewer)")
+    p.add_argument("--days", type=int, default=365, help="how long it is valid, at most 365")
+    act = actions(add("fleet", cmd_fleet, "watch several computers from one of them"))
+    act("list", "list the computers that report to this one")
+    act("code", "let another computer report to this one")
+    p = act("join", "report to another computer")
+    p.add_argument("hub", help="its address, such as https://robot-1.local")
+    p.add_argument("--code", required=True, help="from Studio on that computer, under Fleet, or from: yantra fleet code")
+    p.add_argument("--certificate", default="", metavar="SHA256", help="of that computer; without it you are asked to compare it")
+    p.add_argument("--name", help="how this computer is called in the fleet")
+    p.add_argument("--allow", choices=["watch", "stop", "operate"], default="stop", help="what may be done here from there (stop)")
+    act("allow", "change what may be done here from there").add_argument("level", choices=["watch", "stop", "operate"])
+    act("leave", "no longer report to the other computer")
+    act("stop", "stop all tasks and applications of a computer in the fleet").add_argument("name")
     p = add("update", cmd_update, "show the version or install a signed update")
     p.add_argument("file", nargs="?", help="signed update (.yup), or the word rollback")
     if machine.managed():
@@ -899,7 +999,18 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("completion", cmd_completion, "print shell completion code")
     p.add_argument("shell", choices=list(GLUE))
     add("version", cmd_version, "show versions")
+    _placeholders(parser)
     return parser
+
+
+def _placeholders(parser: argparse.ArgumentParser) -> None:
+    """DEVICE instead of device, so that the help shows what has to be replaced."""
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            for p in action.choices.values():
+                _placeholders(p)
+        elif not action.option_strings and not action.metavar and not action.choices:
+            action.metavar = action.dest.upper()
 
 
 def main(argv: list[str] | None = None) -> int:

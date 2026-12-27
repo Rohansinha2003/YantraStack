@@ -9,9 +9,10 @@ namespace {
 constexpr std::array kTypes = {"number", "integer", "boolean", "string", "vector3", "numbers"};
 bool numeric(const std::string& t) { return t == "number" || t == "integer" || t == "vector3" || t == "numbers"; }
 
-std::string show(double v) {
-  std::string s = json(v).dump();
-  return s;
+std::string show(double v) { return v == std::floor(v) && std::abs(v) < 1e15 ? std::to_string(static_cast<int64_t>(v)) : json(v).dump(); }
+std::string shown_unit(const json& spec) {  // "1" stands for a plain number, and nobody says "200 1"
+  const std::string unit = spec.value("unit", "1");
+  return unit == "1" ? "" : " " + unit;
 }
 void check_range(const json& spec, double v, size_t index, bool many, const std::string& name, std::vector<Issue>& out) {
   auto limit = [&](const char* key) -> const json* {
@@ -20,7 +21,7 @@ void check_range(const json& spec, double v, size_t index, bool many, const std:
     return it->is_array() ? (index < it->size() ? &(*it)[index] : nullptr) : &*it;
   };
   std::string at = many ? name + "[" + std::to_string(index) + "]" : name;
-  std::string unit = spec.contains("unit") ? " " + spec["unit"].get<std::string>() : "";
+  std::string unit = shown_unit(spec);
   if (!std::isfinite(v)) return out.push_back({"TYPE_MISMATCH", at, at + " must be a finite number."});
   if (auto* lo = limit("min"); lo && v < lo->get<double>())
     out.push_back({"OUT_OF_RANGE", at, at + " is " + show(v) + unit + ", below the minimum of " + show(lo->get<double>()) + unit + "."});

@@ -21,7 +21,7 @@ esac
 [ "$(id -u)" = 0 ] && [ "$(uname -s)" = Linux ] || { echo "Run it on Linux with sudo." >&2; exit 1; }
 [ -f "$release" ] || { echo "There is no release at $release. Build one with: scripts/package.sh" >&2; exit 1; }
 [ -d "$output" ] || { echo "$output is not a folder." >&2; exit 1; }
-for tool in losetup growpart resize2fs xz fstrim python3; do command -v "$tool" >/dev/null || { echo "$tool is missing. Install: cloud-guest-utils e2fsprogs xz-utils util-linux python3" >&2; exit 1; }; done
+for tool in losetup growpart resize2fs fatlabel xz fstrim python3; do command -v "$tool" >/dev/null || { echo "$tool is missing. Install: cloud-guest-utils e2fsprogs dosfstools xz-utils util-linux python3" >&2; exit 1; }; done
 if [ "$arch" != "$(uname -m)" ] && ! grep -lqs enabled /proc/sys/fs/binfmt_misc/{rosetta,qemu-"$arch"}; then
   echo "This computer cannot run $arch programs. Install: qemu-user-static" >&2
   exit 1
@@ -63,6 +63,16 @@ esac
 growpart "$loop" $main >/dev/null
 e2fsck -fp "${loop}p$main" >/dev/null || [ $? -le 1 ]
 resize2fs "${loop}p$main" >/dev/null 2>&1
+if [ "$target" != rpi ]; then
+  # Every image made from the same Ubuntu would carry the same names. With two of them in one computer, for example on
+  # a USB drive and on its disk, the wrong one would start.
+  old_boot="$(blkid -s UUID -o value "${loop}p16")"
+  e2fsck -fp "${loop}p16" >/dev/null || [ $? -le 1 ]
+  tune2fs -U random "${loop}p$main" >/dev/null
+  tune2fs -U random "${loop}p16" >/dev/null
+  fatlabel -i "${loop}p15" "$(od -An -N4 -tx4 /dev/urandom | tr -d ' ')" >/dev/null
+  udevadm settle 2>/dev/null || sleep 1
+fi
 mount "${loop}p$main" "$root"
 if [ "$target" = rpi ]; then
   boot=/boot/firmware
@@ -71,6 +81,9 @@ else
   boot=/boot/efi
   mount "${loop}p16" "$root/boot"
   mount "${loop}p15" "$root$boot"
+  id_of() { blkid -c /dev/null -s UUID -o value "${loop}p$1"; }
+  sed -i -e "s/^LABEL=cloudimg-rootfs/UUID=$(id_of $main)/" -e "s/^LABEL=BOOT/UUID=$(id_of 16)/" -e "s/^LABEL=UEFI/UUID=$(id_of 15)/" "$root/etc/fstab"
+  sed -i "s/$old_boot/$(id_of 16)/" "$root$boot/EFI/ubuntu/grub.cfg"
 fi
 for folder in dev dev/pts proc sys; do mount --bind "/$folder" "$root/$folder"; done
 mount -t tmpfs tmpfs "$root/run"
@@ -88,7 +101,14 @@ inside apt-get update -q >/dev/null
 inside apt-get purge -qy --auto-remove cloud-init snapd multipath-tools open-iscsi landscape-common pollinate motd-news-config >/dev/null 2>&1
 if [ "$target" = amd64 ]; then # the kernel of cloud images has no drivers for real computers
   inside apt-get install -qy --no-install-recommends linux-image-generic grub-efi-amd64-signed shim-signed >/dev/null
-  inside sh -c 'dpkg-query -W -f "\${Package}\n" "linux-*-virtual" 2>/dev/null | xargs -r apt-get purge -qy >/dev/null 2>&1; true'
+  # The kernel of the cloud image goes away. With both, the one without drivers might start.
+  # shellcheck disable=SC2016  # dpkg fills in these names
+  kernel="$(inside dpkg-query -W -f '${Depends}' linux-image-generic | grep -oE 'linux-image-[0-9.]+-[0-9]+' | head -1)"
+  # shellcheck disable=SC2016
+  others="$(inside dpkg-query -W -f '${Package}\n' | awk -v keep="${kernel#linux-image-}" '/^linux-(image|modules|modules-extra|headers|tools)-[0-9]|^linux-.*virtual/ && !index($0, keep)' | tr '\n' ' ')"
+  # shellcheck disable=SC2086  # several names
+  if [ -n "$others" ]; then inside apt-get purge -qy --auto-remove $others >/dev/null 2>&1; fi
+  [ "$(find "$root/boot" -maxdepth 1 -name 'vmlinuz-*' | wc -l)" = 1 ] || { echo "The image should have one kernel: $(ls "$root/boot")" >&2; exit 1; }
 fi
 inside apt-get install -qy --no-install-recommends wpasupplicant iw rfkill usbutils i2c-tools >/dev/null
 
@@ -108,22 +128,27 @@ install -m 600 /dev/stdin "$root/etc/netplan/50-yantrastack-default.yaml" <<'YAM
 network:
   version: 2
   ethernets:
-    cable: {match: {name: "e*"}, dhcp4: true, optional: true}
+    cable: {match: {name: "e*"}, dhcp4: true, dhcp-identifier: mac, optional: true}
 YAML
-mkdir -p "$root/etc/systemd/journald.conf.d" "$root/etc/systemd/system/systemd-networkd-wait-online.service.d"
+mkdir -p "$root/etc/systemd/journald.conf.d" "$root/etc/systemd/system.conf.d" "$root/etc/systemd/system/systemd-networkd-wait-online.service.d"
+printf '# If the whole system hangs, the watchdog in the processor starts it again (a Raspberry Pi waits 15 s at most).\n[Manager]\nRuntimeWatchdogSec=14s\nRebootWatchdogSec=2min\n' >"$root/etc/systemd/system.conf.d/yantrastack.conf"
 printf '[Journal]\nStorage=persistent\nSystemMaxUse=300M\n' >"$root/etc/systemd/journald.conf.d/yantrastack.conf"
 printf '[Service]\nExecStart=\nExecStart=/usr/lib/systemd/systemd-networkd-wait-online --any --timeout=20\n' >"$root/etc/systemd/system/systemd-networkd-wait-online.service.d/yantrastack.conf"
 inside passwd --quiet --lock root
 cp os/installation/yantra-setup.example.json os/installation/README.txt "$root$boot/"
+# Nobody stands next to a robot to answer: after a crash of the kernel it starts again, and a file system that was
+# damaged by a power cut is repaired without asking.
+alone="panic=10 fsck.repair=yes"
 if [ "$target" = rpi ]; then
-  sed -i '1s/ *$/ panic=10/' "$root$boot/cmdline.txt"
+  sed -i "1s/ *\$/ $alone/" "$root$boot/cmdline.txt"
 else
   rm -f "$root"/etc/default/grub.d/50-cloudimg-settings.cfg "$root"/etc/default/grub.d/40-force-partuuid.cfg
   sed -i -e 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=3/' -e 's/^GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=menu/' \
-    -e 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT=""/' -e 's/^GRUB_CMDLINE_LINUX=.*/GRUB_CMDLINE_LINUX="console=ttyS0 console=hvc0 console=tty1 panic=10"/' "$root/etc/default/grub"
-  echo 'GRUB_DISABLE_OS_PROBER=true' >>"$root/etc/default/grub"
+    -e 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT=""/' -e "s/^GRUB_CMDLINE_LINUX=.*/GRUB_CMDLINE_LINUX=\"console=ttyS0 console=hvc0 console=tty1 $alone\"/" "$root/etc/default/grub"
+  printf 'GRUB_DISABLE_OS_PROBER=true\nGRUB_RECORDFAIL_TIMEOUT=3\n' >>"$root/etc/default/grub"
   install -m 755 os/images/grub-recovery "$root/etc/grub.d/42_yantrastack"
   inside update-grub >/dev/null 2>&1
+  if [ "$target" = amd64 ]; then inside grub-install --target=i386-pc "$loop" >/dev/null 2>&1; fi # for PCs without UEFI
 fi
 # shellcheck disable=SC2016  # dpkg fills in these names
 inside dpkg-query -W -f '${Package} ${Version}\n' >"$work/$name.packages.txt"

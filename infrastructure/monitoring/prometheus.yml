@@ -1,0 +1,27 @@
+# What Prometheus collects. The token is an API token with the role viewer:
+#   yantra users token prometheus >infrastructure/monitoring/token
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files: [/etc/prometheus/alerts.yml]
+
+scrape_configs:
+  - job_name: yantrastack
+    metrics_path: /api/v1/metrics
+    authorization: {credentials_file: /etc/prometheus/token}
+    static_configs:
+      - targets: ["yantra:8787"]
+        labels: {robot: container}
+
+  # A robot on the network has its own certificate and its own token. Copy /etc/yantrastack/tls.crt from it, create the
+  # token there, mount both into this container, and add one entry for each robot:
+  #
+  # - job_name: robot-1
+  #   scheme: https
+  #   metrics_path: /api/v1/metrics
+  #   authorization: {credentials_file: /etc/prometheus/robots/robot-1.token}
+  #   tls_config: {ca_file: /etc/prometheus/robots/robot-1.crt}
+  #   static_configs:
+  #     - targets: ["robot-1.local:443"]
+  #       labels: {robot: robot-1}

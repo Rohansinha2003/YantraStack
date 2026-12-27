@@ -1,6 +1,6 @@
 #!/bin/sh
-# The recovery menu, on the screen or the serial port. It needs only a shell. While it is shown, neither the runtime
-# nor Studio runs, so no machine can be moved from this computer. SSH works as usual.
+# The recovery menu, on the screen and on every serial port that is a console. It needs only a shell. While it is shown,
+# neither the runtime nor Studio runs, so no machine can be moved from this computer. SSH works as usual.
 base=/opt/yantrastack
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
@@ -49,6 +49,16 @@ erase() {
   echo "Done. The first setup begins with the next start of this computer."
 }
 
+if [ "${1:-}" != menu ]; then
+  kill -55 1 # systemd: no more status messages on the consoles (SIGRTMIN+21)
+  read -r consoles </sys/class/tty/console/active
+  for console in $consoles; do
+    (while true; do setsid -c -w "$0" menu <>"/dev/$console" >&0 2>&1; sleep 1; done) &
+  done
+  wait
+fi
+
+stty sane
 while true; do
   printf '\033[2J\033[H'
   echo "YantraStack recovery on $(hostname)"

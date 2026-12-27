@@ -151,7 +151,7 @@ json Processes::describe_exit(int status) {
   if (WIFSIGNALED(status)) return {{"signal", WTERMSIG(status)}, {"text", std::string("stopped by signal ") + std::to_string(WTERMSIG(status))}};
   return {{"code", WEXITSTATUS(status)}, {"text", "exited with code " + std::to_string(WEXITSTATUS(status))}};
 }
-Usage Processes::usage(pid_t pid) {
+Usage Processes::usage(pid_t pid, [[maybe_unused]] bool with_children) {
   Usage u;
 #ifdef __APPLE__
   rusage_info_v2 info{};
@@ -161,7 +161,7 @@ Usage Processes::usage(pid_t pid) {
     u.cpu_seconds = static_cast<double>(info.ri_user_time + info.ri_system_time) * base.numer / base.denom / 1e9;
   }
 #else
-  for (pid_t p : tree(pid)) {  // an application has the processes of its sandbox above it
+  for (pid_t p : with_children ? tree(pid) : std::vector<pid_t>{pid}) {  // an application has the processes of its sandbox above it
     const std::string proc = "/proc/" + std::to_string(p);
     std::ifstream statm(proc + "/statm");
     int64_t total = 0, resident = 0;
@@ -173,7 +173,7 @@ Usage Processes::usage(pid_t pid) {
     std::string skip;
     for (int i = 0; i < 11; ++i) rest >> skip;
     double ticks = 0;  // its own, and those of children that have ended
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < (with_children ? 4 : 2); ++i)
       if (double t; rest >> t) ticks += t;
     u.cpu_seconds += ticks / static_cast<double>(::sysconf(_SC_CLK_TCK));
   }
@@ -201,7 +201,7 @@ Sandbox sandbox() {
     if (pid == 0) {
       ::dup2(out[1], 2);
       ::close(out[0]);
-      ::execl(kSandbox, kSandbox, "--unshare-all", "--ro-bind", "/", "/", "--", "/usr/bin/true", static_cast<char*>(nullptr));
+      ::execl(kSandbox, kSandbox, "--unshare-user", "--disable-userns", "--unshare-all", "--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev", "--", "/usr/bin/true", static_cast<char*>(nullptr));
       ::_exit(127);
     }
     ::close(out[1]);
@@ -213,7 +213,7 @@ Sandbox sandbox() {
     if (pid > 0) ::waitpid(pid, &status, 0);
     if (pid > 0 && WIFEXITED(status) && WEXITSTATUS(status) == 0) return Sandbox{"bubblewrap", ""};
     while (!said.empty() && said.back() == '\n') said.pop_back();
-    return Sandbox{"none", "This system does not let bubblewrap build a sandbox (" + said + "). On Ubuntu it needs an AppArmor profile. To add it, run: sudo scripts/linux-setup.sh"};
+    return Sandbox{"none", "This system does not let bubblewrap build a sandbox (" + said + "). On Ubuntu it needs an AppArmor profile. To add it in a source checkout, run: sudo scripts/linux-setup.sh"};
 #endif
   }();
   return found;

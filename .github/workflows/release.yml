@@ -1,0 +1,91 @@
+# Builds the releases and system images. It runs when a tag such as v0.4.0 is pushed, or by hand.
+#
+# For a tag it also prepares a release page on GitHub as a draft: a person looks at it and publishes it, or not.
+# Updates are signed if the secret YANTRA_RELEASE_PEM holds a release key (yantra package key release-NAME); without it
+# there are archives and images, and no .yup files.
+name: Release
+
+on:
+  push: {tags: ["v*"]}
+  workflow_dispatch:
+
+permissions: {contents: read}
+
+jobs:
+  package:
+    name: Release for ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: linux-x86_64, image: amd64, runner: ubuntu-24.04}
+          - {target: linux-arm64, image: arm64, runner: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 24, cache: npm}
+      - run: sudo scripts/linux-setup.sh
+      - run: make setup
+      - name: The tag names the version that is written in the files
+        if: github.ref_type == 'tag'
+        env: {TAG: "${{ github.ref_name }}"}
+        run: .venv/bin/python scripts/version.py | grep -Fx "Version ${TAG#v}"
+      - name: The key for signing
+        env: {PEM: "${{ secrets.YANTRA_RELEASE_PEM }}"}
+        run: |
+          if [ -n "$PEM" ]; then
+            install -d -m 700 "$RUNNER_TEMP/release/keys"
+            (umask 077 && printf '%s\n' "$PEM" >"$RUNNER_TEMP/release/keys/release.pem")
+            echo "YANTRA_HOME=$RUNNER_TEMP/release" >>"$GITHUB_ENV"
+            echo "YANTRA_RELEASE_KEY=release" >>"$GITHUB_ENV"
+          fi
+      - run: scripts/package.sh ${{ matrix.target }}
+      - name: System image
+        run: |
+          sudo apt-get install -qy --no-install-recommends cloud-guest-utils e2fsprogs dosfstools xz-utils
+          scripts/image.sh ${{ matrix.image }}
+          sudo chown -R "$USER" dist
+      - name: Raspberry Pi image
+        if: matrix.target == 'linux-arm64'
+        run: scripts/image.sh rpi && sudo chown -R "$USER" dist
+      - name: Start the image in a virtual machine
+        if: matrix.image == 'amd64' && env.YANTRA_RELEASE_KEY != ''
+        run: |
+          sudo apt-get install -qy --no-install-recommends qemu-system-x86
+          sudo chmod o+rw /dev/kvm
+          .venv/bin/python tests/image/boot.py ${{ matrix.image }}
+      - name: Take the key away
+        if: always()
+        run: find "$RUNNER_TEMP" -path '*release/keys/release.pem' -delete
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: "dist-${{ matrix.target }}", path: dist, compression-level: 0, retention-days: 14}
+
+  draft:
+    name: Draft of the release page
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {pattern: dist-*, path: dist, merge-multiple: true}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: One list of checksums for everything, signed if there is a key
+        env: {PEM: "${{ secrets.YANTRA_RELEASE_PEM }}"}
+        run: |
+          export YANTRA_HOME="$RUNNER_TEMP/release"
+          install -d -m 700 "$YANTRA_HOME/keys"
+          if [ -n "$PEM" ]; then
+            (umask 077 && printf '%s\n' "$PEM" >"$YANTRA_HOME/keys/release.pem")
+            export YANTRA_RELEASE_KEY=release
+          fi
+          uv run --no-project --python 3.13 --with pyyaml --with cryptography --with psutil --with pyserial scripts/release.py checksums
+          find "$YANTRA_HOME" -name release.pem -delete
+      - env: {GH_TOKEN: "${{ github.token }}", TAG: "${{ github.ref_name }}"}
+        run: |
+          awk -v v="${TAG#v}" '$0 ~ "^## " {on = index($0, v) > 0} on' CHANGELOG.md >notes.md
+          gh release create "$TAG" --draft --title "YantraStack ${TAG#v}" --notes-file notes.md dist/*

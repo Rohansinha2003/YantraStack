@@ -42,9 +42,21 @@ echo "1/4 Programs for $target"
 if [ "$target" = "$here" ]; then
   scripts/build.sh release
   cp build/release/yantrad build/release/firmware/host/yantra-micro-host "$programs/"
+  if [ "$(uname -s)" = Darwin ]; then
+    strip -x "$programs"/yantra* 2>/dev/null
+    codesign --force --sign - "$programs"/yantra* 2>/dev/null
+  else
+    strip "$programs"/yantra*
+  fi
 elif [ "$here-$target" = macos-arm64-linux-arm64 ]; then
-  scripts/vm.sh run bash -c 'scripts/build.sh release && mkdir -p /mnt/out/programs && cp build/release/yantrad build/release/firmware/host/yantra-micro-host /mnt/out/programs/'
+  scripts/vm.sh run bash -c 'scripts/build.sh release && mkdir -p /mnt/out/programs && cp build/release/yantrad build/release/firmware/host/yantra-micro-host /mnt/out/programs/ && strip /mnt/out/programs/*'
   cp .tools/vm/out/programs/* "$programs/"
+elif [ "$here-$target" = macos-arm64-linux-x86_64 ]; then
+  scripts/vm.sh rosetta
+  scripts/vm.sh run scripts/cross.sh /mnt/out/programs-x86_64
+  cp .tools/vm/out/programs-x86_64/* "$programs/"
+elif [ "$here-$target" = linux-arm64-linux-x86_64 ]; then
+  scripts/cross.sh "$programs"
 elif [ ! -x "$programs/yantrad" ]; then
   echo "Compile yantrad and yantra-micro-host on $target (scripts/build.sh release) and copy them to $programs." >&2
   exit 1

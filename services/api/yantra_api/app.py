@@ -24,6 +24,7 @@ from yantrastack.paths import root
 from .access import Access, Limiter, Vault
 from .db import Database, default_url
 from .edge import Edge
+from .fleet import Hub, Member
 from .mirror import Mirror
 from .web import Guard, Metrics, install_error_handlers
 
@@ -38,6 +39,7 @@ class Settings:
     any_address: bool = False  # listening on every address, so each of them is a right name for this service
     origins: set[str] = field(default_factory=set)  # only for developing Studio on another port
     studio: Path | None = None
+    certificate: Path | None = None  # shown to whoever lets another computer join
 
 
 class State:
@@ -50,6 +52,7 @@ class State:
         self.access = Access(self.db)
         self.vault = Vault(settings.home)
         self.mirror = Mirror(self.db, self.edge, self.access)
+        self.hub, self.member = Hub(self.db, self.access), Member(settings.home, self.edge)
         self.metrics = Metrics()
         self.models = Registry(settings.home)
         self.trackers: dict[tuple[str, str, str], Any] = {}  # session, device, camera -> tracker and when it was last used
@@ -82,9 +85,11 @@ def create_app(settings: Settings) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         state.db.upgrade()
         state.mirror.start()
+        state.member.start()
         try:
             yield
         finally:
+            state.member.stop()
             state.mirror.stop()
             state.edge.close()
             state.db.close()

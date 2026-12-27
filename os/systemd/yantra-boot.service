@@ -11,6 +11,7 @@ Before=shutdown.target
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/lib/yantrastack/guard boot
+ExecStop=/usr/lib/yantrastack/guard stop
 TimeoutStartSec=180
 
 [Install]

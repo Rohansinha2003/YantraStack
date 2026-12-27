@@ -25,7 +25,7 @@ class Processes {
   /// Asks the group to stop, then forces it after `grace`.
   void stop(pid_t pid, milliseconds grace);
   void stop_all();
-  static Usage usage(pid_t pid);
+  static Usage usage(pid_t pid, bool with_children = true);
   static json describe_exit(int status);
 
  private:

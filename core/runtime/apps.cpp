@@ -15,6 +15,25 @@ namespace fs = std::filesystem;
 namespace {
 // Applications can never be granted administration, arming or configuration.
 const std::vector<std::string> kGrantable = {"devices.read", "tasks.read", "tasks.run", "tasks.cancel", "events.read", "resources.lease", "network"};
+
+/// What a person chose, and the defaults of the manifest for the rest. A misspelt name must not go unnoticed.
+json arguments(const std::string& app, const json& declared, const json& given) {
+  if (!given.is_object()) throw Error("INVALID_REQUEST", "Arguments must be an object.");
+  json known = json::array(), out = given;
+  for (auto& [name, spec] : declared.items()) known.push_back(name);
+  for (auto& [name, value] : given.items()) {
+    if (!declared.contains(name)) throw Error("UNKNOWN_PARAM", app + " has no argument " + name + (known.empty() ? "." : ". It knows " + known.dump() + "."), {{"known", known}});
+    const json& spec = declared[name];
+    const std::string type = spec.value("type", "string");
+    const bool ok = type == "number" ? value.is_number() : type == "integer" ? value.is_number_integer() : type == "boolean" ? value.is_boolean() : value.is_string();
+    if (!ok) throw Error("TYPE_MISMATCH", name + " must be of type " + type + ", not " + value.dump() + ".");
+    if (spec.contains("enum") && std::find(spec["enum"].begin(), spec["enum"].end(), value) == spec["enum"].end())
+      throw Error("NOT_ALLOWED", name + " must be one of " + spec["enum"].dump() + ".");
+  }
+  for (auto& [name, spec] : declared.items())
+    if (!out.contains(name) && spec.contains("default")) out[name] = spec["default"];
+  return out;
+}
 }  // namespace
 
 AppManager::AppManager(Loop& loop, EventBus& bus, Storage& storage, Config& config, Processes& processes, Scheduler& scheduler,
@@ -83,6 +102,7 @@ json AppManager::start(const std::string& name, const std::string& device, const
   json app = get(name);
   if (running_.contains(name)) throw Error("APP_RUNNING", name + " is already running.");
   const json m = app["manifest"];
+  const json chosen = arguments(name, m.value("args", json::object()), args);
   const json requirements = m.value("requires", json::object());
   const json needs = requirements.value("capabilities", json::array()), kinds = requirements.value("interfaces", json::array());
   if ((!needs.empty() || !kinds.empty()) && device.empty())
@@ -145,7 +165,7 @@ json AppManager::start(const std::string& name, const std::string& device, const
   spec.open_files = resources.value("open_files", int64_t{128});
   spec.cpu_seconds = resources.value("cpu_seconds", int64_t{0});
   spec.env = {{"YANTRA_SOCKET", socket_}, {"YANTRA_TOKEN", run->token}, {"YANTRA_APP", name}, {"YANTRA_DEVICE", device}, {"YANTRA_DATA_DIR", data},
-              {"YANTRA_ARGS", args.dump()}, {"PYTHONDONTWRITEBYTECODE", "1"}, {"TMPDIR", data}};
+              {"YANTRA_ARGS", chosen.dump()}, {"PYTHONDONTWRITEBYTECODE", "1"}, {"TMPDIR", data}};
   running_[name] = run;  // the token must be valid before the application can use it
   try {
     storage_.query("INSERT INTO app_runs(id,app,version,started_at) VALUES(?,?,?,?)", {run->id, name, run->version, run->started});

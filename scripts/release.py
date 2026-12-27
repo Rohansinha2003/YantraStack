@@ -25,7 +25,7 @@ FOLDERS = {  # where it is here -> where it is in a release
     "os/systemd": "share/system/systemd", "os/installation/files": "share/system/files",
 }
 FILES = {"os/recovery/guard": "share/system/guard", "os/recovery/recovery": "share/system/recovery", "os/installation/apply.sh": "share/system/apply.sh",
-         "os/installation/install.sh": "install.sh", "LICENSE": "LICENSE"}
+         "os/installation/install.sh": "install.sh", "LICENSE": "LICENSE", **{p.name: p.name for p in ROOT.glob("*.md")}}
 
 
 def tags(target: str) -> list[str]:
@@ -107,15 +107,28 @@ def archive(target: str, python: str) -> None:
         made.append(updates.pack(path, __version__, path.with_name(f"yantrastack-{__version__}-{target}.yup"), key, target=target, python=python))
         with zipfile.ZipFile(made[-1]) as z:
             assert z.testzip() is None
-    sums = dist / "SHA256SUMS"
-    known = dict(reversed(line.split("  ", 1)) for line in sums.read_text().splitlines()) if sums.exists() else {}
     for p in made:
-        known[p.name] = hashlib.sha256(p.read_bytes()).hexdigest()
         print(f"dist/{p.name}  {p.stat().st_size / 1e6:.0f} MB")
-    sums.write_text("".join(f"{digest}  {name}\n" for name, digest in sorted(known.items()) if (dist / name).exists()))
+    checksums()
     if not key:
         print("Not signed, so there is no .yup file. Set YANTRA_RELEASE_KEY to the name of a release key to sign it.")
 
 
+def checksums() -> None:
+    """One list for everything in dist/. With a release key it is signed, so that images can be checked, too:
+
+        openssl pkeyutl -verify -pubin -inkey release-NAME.pub -rawin -in SHA256SUMS -sigfile SHA256SUMS.sig
+    """
+    dist, key = ROOT / "dist", os.environ.get("YANTRA_RELEASE_KEY", "")
+    lines = []
+    for path in sorted(p for p in dist.iterdir() if p.is_file() and not p.name.startswith((".", "SHA256SUMS"))):
+        with path.open("rb") as f:
+            lines.append(f"{hashlib.file_digest(f, 'sha256').hexdigest()}  {path.name}\n")
+    (dist / "SHA256SUMS").write_text("".join(lines))
+    (dist / "SHA256SUMS.sig").unlink(missing_ok=True)
+    if key:
+        (dist / "SHA256SUMS.sig").write_bytes(packaging.load_key(key).sign("".join(lines).encode()))
+
+
 if __name__ == "__main__":
-    {"wheels": wheels, "archive": archive}[sys.argv[1]](*sys.argv[2:4])
+    {"wheels": wheels, "archive": archive, "checksums": checksums}[sys.argv[1]](*sys.argv[2:4])

@@ -7,7 +7,7 @@ from yantrastack import App
 
 app = App()
 robot = app.robot()
-seconds, low = app.args.get("seconds", 0), app.args.get("low", 25)
+seconds, low = app.args["seconds"], app.args["low"]
 history, started, warned = deque(maxlen=300), time.monotonic(), False
 
 while not seconds or time.monotonic() - started < seconds:

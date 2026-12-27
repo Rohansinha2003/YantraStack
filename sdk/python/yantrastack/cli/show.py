@@ -109,9 +109,11 @@ def clock(ms: int) -> str:
 
 def quantity(value: Any) -> str:
     """Show a measured value with its unit, frame and quality."""
+    def one(v: Any) -> str:  # nothing was measured: a laser scanner has directions without an echo
+        return "–" if v is None else f"{v + 0.0:g}" if isinstance(v, float) else str(v)  # + 0.0 turns -0 into 0
     if isinstance(value, dict) and "value" in value:
         v = value["value"]
-        text = "[" + ", ".join(f"{x:g}" for x in v) + "]" if isinstance(v, list) else f"{v:g}" if isinstance(v, float) else str(v)
+        text = one(v) if not isinstance(v, list) else "[" + ", ".join(map(one, v)) + "]" if len(v) <= 12 else "[" + ", ".join(map(one, v[:6])) + f", …], {len(v)} values"
         out = text + ("" if value.get("unit") in (None, "1") else f" {value['unit']}")
         extra = [value["frame"]] if value.get("frame") else []
         if value.get("quality") not in (None, "ok", "simulated"):

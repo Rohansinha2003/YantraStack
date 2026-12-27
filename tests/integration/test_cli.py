@@ -2,11 +2,16 @@
 
 import json
 import os
+import shutil
+import socket
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 import pytest
-from conftest import ROOT
+from conftest import ROOT, Daemon, raises
+from yantrastack.cli import service
 from yantrastack.cli.service import VIRTUAL_DEVICES
 
 ARM = ("--driver", "sim-arm", "--set", "speed=0", "--set")
@@ -110,6 +115,16 @@ def test_single_operations_convert_units_where_a_person_can_see_it(started):
     assert [t["to_state"] for t in shown["transitions"]][-1] == "completed"
 
 
+def test_the_state_of_a_robot_is_readable(started):
+    started.run("devices", "add", "legs", "--driver", "sim-mobile", "--set", "model=quadruped", "--set", "speed=0")
+    scan = next(line for line in started.run("devices", "read", "legs").stdout.splitlines() if line.startswith("lidar") and "ranges" in line)
+    assert "values m" in scan and "…" in scan, "hundreds of distances do not belong into a table"
+    assert "completed" in started.run("tasks", "run", "legs", "sim.push", "impulse=5N s").stdout, "units with a space"
+    assert started.refused("tasks", "run", "legs", "sim.push", "impulse=5") == "UNIT_REQUIRED"
+    assert started.refused("tasks", "run", "legs", "sim.push", "impulse=fiveN s") == "TYPE_MISMATCH"
+    assert started.refused("tasks", "run", "legs", "sim.push", "impulse=1.2.3N s") == "TYPE_MISMATCH"
+
+
 def test_errors_say_what_to_do(started):
     done = started.run("devices", "show", "nothing", code=1)
     assert done.stderr.startswith("Error: ") and "Traceback" not in done.stderr
@@ -163,6 +178,21 @@ def test_applications_can_be_updated_and_rolled_back(started, tmp_path):
     assert started.json("apps") == []
 
 
+def test_trust_in_a_publisher_can_be_taken_back(started, tmp_path):
+    started.run("package", "key", "asha")
+    started.run("package", "build", "examples/apps/sensor-monitor", "--key", "asha", "-o", tmp_path / "a.yapp")
+    assert "asha" in [k["name"] for k in started.json("package", "trusted")]
+    started.run("package", "distrust", "asha")
+    assert "asha" not in started.run("package", "trusted").stdout
+    assert started.refused("apps", "install", tmp_path / "a.yapp") == "UNTRUSTED_PUBLISHER"
+    assert started.refused("package", "distrust", "../../config") == "UNKNOWN_KEY"
+    assert started.refused("package", "trust", "me", started.home / "keys/trusted/developer.pub") == "KEY_EXISTS", "one key has one name"
+    assert started.refused("package", "trust", "asha", ROOT / "README.md") == "INVALID_KEY"
+    (started.home / "keys/trusted/broken.pub").write_text("not a key")
+    started.run("package", "build", "examples/apps/sensor-monitor", "-o", tmp_path / "b.yapp")
+    started.run("apps", "install", tmp_path / "b.yapp")  # a broken file is not trusted, and disturbs nothing else
+
+
 def test_simulate_opens_a_robot_without_a_browser(cli):
     out = cli.run("simulate", "uno-1", "--headless")
     assert "uno-1" in out.stdout + out.stderr
@@ -195,3 +225,50 @@ def test_seeing_and_models(started, tmp_path):
     assert started.json("models", "add", tmp_path / "s.ymodel")["signed_by"] == "developer"
     started.run("models", "remove", "shapes", "1.0.0")
     assert started.refused("models", "show", "unicorns") == "UNKNOWN_MODEL"
+
+
+def test_two_folders_on_one_computer_do_not_fight_for_the_port(monkeypatch):
+    with socket.socket() as other:
+        other.bind(("127.0.0.1", 0))
+        other.listen()
+        taken = other.getsockname()[1]
+        monkeypatch.setattr(service, "PORT", taken)
+        assert service._free_port(None) not in (0, taken)
+        with raises("PORT_IN_USE"):  # a port that somebody asked for is not replaced silently
+            service._free_port(taken)
+    assert service._free_port(None) == taken
+
+
+def test_people_and_tokens_can_be_added_before_the_first_start(cli, monkeypatch):
+    from yantra_api import access
+
+    made = cli.run("users", "token", "prometheus")
+    token = made.stdout.strip()
+    assert token.startswith("yantra_t_") and "\n" not in token and "365 days" in made.stderr, "the token alone can go into a file"
+    who = access.local_access(cli.home).check(token)
+    assert (who.user, who.role, who.kind) == ("owner", "viewer", "api")
+    assert cli.json("users", "token", "robot-lab", "--role", "operator", "--days", "7")["days"] == 7
+    monkeypatch.setitem(cli.env, "YANTRA_DATABASE_URL", "postgresql+psycopg://nobody@127.0.0.1:1/none")
+    assert cli.refused("users", "list") == "DATABASE_UNAVAILABLE"
+
+
+def test_a_fleet_of_two_folders_on_one_computer(cli):
+    """Real processes on both sides, started and connected only with the commands from the guide."""
+    other = Cli(Path(tempfile.mkdtemp(prefix="yt-", dir=os.environ.get("YANTRA_TEST_TMP", "/tmp"))))
+    try:
+        assert cli.json("fleet", "code")["command"].startswith("yantra fleet join ADDRESS ")
+        here = cli.json("studio", "--no-browser")
+        command = cli.json("fleet", "code")["command"].split()
+        assert command[:4] == ["yantra", "fleet", "join", here["url"].rstrip("/")]
+        assert other.json(*command[1:], "--name", "robot-2", "--allow", "stop")["name"] == "robot-2"
+        assert (other.home / "run/api.port").read_text() != str(here["port"])
+        Daemon.until(lambda: next(c for c in cli.json("fleet", "list")["computers"] if c["name"] == "robot-2")["devices"] == len(VIRTUAL_DEVICES), 20)
+        assert cli.json("fleet", "stop", "robot-2")["result"] == {"stopped": []}
+        other.run("stop")
+        other.run("start")  # a member reports again after a restart, without being asked
+        Daemon.until(lambda: other.json("fleet", "list")["membership"]["connected"], 20)
+        assert other.json("fleet", "leave")["hub_was_told"] is True
+        assert [c["name"] for c in cli.json("fleet", "list")["computers"] if not c["local"]] == []
+    finally:
+        other.run("stop")
+        shutil.rmtree(other.home)

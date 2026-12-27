@@ -91,6 +91,7 @@ def prepare(release: Path) -> None:
     subprocess.run([sys.executable, "-m", "venv", str(release / "python")], check=True, capture_output=True)
     wheels = sorted(str(p) for p in (release / "wheels").glob("*.whl"))
     subprocess.run([str(release / "python/bin/python"), "-m", "pip", "install", "--quiet", "--no-index", "--no-deps", *wheels], check=True, capture_output=True)
+    shutil.rmtree(release / "wheels")  # installed now, and more than 100 MB
 
 
 def self_check(release: Path, version: str) -> None:
@@ -100,8 +101,10 @@ def self_check(release: Path, version: str) -> None:
             raise UpdateError("SELF_CHECK_FAILED", f"The new release does not work on this computer: {(done.stderr or done.stdout).strip()[-300:]}")
 
 
-def install(path: Path, *, base: Path | None = None, home: Path | None = None, prepare_release: Callable[[Path], None] = prepare, before_switch: Callable[[], None] = lambda: None) -> dict[str, Any]:
-    """Unpack next to the current release, test it, then switch. The current one is untouched until the switch."""
+def install(path: Path, *, base: Path | None = None, home: Path | None = None, prepare_release: Callable[[Path], None] = prepare, before_switch: Callable[[], None] | None = None) -> dict[str, Any]:
+    """Unpack next to the current release, test it, then switch. The current one is untouched until the switch.
+
+    Whoever gives ``before_switch`` checks afterwards whether the new release works, and calls ``tidy`` then."""
     base, home = base or prefix(), home or home_dir()
     info, data = check(path, home)
     version = info["version"]
@@ -113,6 +116,8 @@ def install(path: Path, *, base: Path | None = None, home: Path | None = None, p
         raise UpdateError("SAME_VERSION", f"Version {version} is already installed.")
     release = base / "releases" / version
     release.parent.mkdir(parents=True, exist_ok=True)
+    if (base / "previous").exists() and (base / "previous").resolve() == release.resolve():
+        (base / "previous").unlink()  # it is about to be replaced, so for a while there is nothing to go back to
     if release.exists():
         shutil.rmtree(release)  # left over from an update that did not finish
     try:
@@ -125,14 +130,24 @@ def install(path: Path, *, base: Path | None = None, home: Path | None = None, p
         if isinstance(exc, UpdateError):
             raise
         raise UpdateError("SELF_CHECK_FAILED", f"The new release could not be set up: {exc}") from None
-    before_switch()
+    os.sync()  # if the power fails after the switch, everything that it points to has to be on the disk
+    if before_switch:
+        before_switch()
     if current.exists():
         switch(base / "previous", current.resolve())
     switch(current, release)
-    for old in (base / "releases").iterdir():  # keep only the two that can be switched between
-        if old.resolve() not in ((base / "current").resolve(), (base / "previous").resolve()):
-            shutil.rmtree(old, ignore_errors=True)
+    if not before_switch:
+        tidy(base)
     return {"version": version, "previous": now, "path": str(release)}
+
+
+def tidy(base: Path | None = None) -> None:
+    """Keep only the two releases that can be switched between."""
+    base = base or prefix()
+    kept = [(base / name).resolve() for name in ("current", "previous") if (base / name).exists()]
+    for old in (base / "releases").iterdir():
+        if kept and old.resolve() not in kept:
+            shutil.rmtree(old, ignore_errors=True)
 
 
 def state(base: Path | None = None) -> dict[str, Any]:
@@ -141,12 +156,14 @@ def state(base: Path | None = None) -> dict[str, Any]:
     return {name: (base / name).resolve().name if (base / name).exists() else None for name in ("current", "previous")}
 
 
-def rollback(base: Path | None = None) -> dict[str, Any]:
+def rollback(base: Path | None = None, *, before_switch: Callable[[], None] | None = None) -> dict[str, Any]:
     base = base or prefix()
     current, previous = base / "current", base / "previous"
     if not previous.exists():
         raise UpdateError("NO_OLDER_VERSION", "There is no previous release to go back to.")
     here, there = current.resolve(), previous.resolve()
+    if before_switch:
+        before_switch()
     switch(current, there)
     switch(previous, here)
     return {"version": there.name, "previous": here.name}

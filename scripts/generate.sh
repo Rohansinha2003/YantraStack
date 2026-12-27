@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Writes every generated file again: gRPC code, the OpenAPI document, TypeScript types and robot
-# descriptions. Tests fail when a generated file no longer matches its source.
+# Writes every generated file again: gRPC code, the OpenAPI document, TypeScript types, robot
+# descriptions and docs/reference. Tests fail when a generated file no longer matches its source.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$PWD/.venv/bin:$PATH"
@@ -40,5 +40,10 @@ pathlib.Path("sdk/cpp/src/error_codes.inc").write_text("// Written by scripts/ge
 PY
 if [ -x node_modules/.bin/openapi-typescript ]; then
   node_modules/.bin/openapi-typescript packages/protocols/openapi.json --default-non-nullable false -o sdk/typescript/src/openapi.ts >/dev/null
+fi
+if [ -x build/debug/yantrad ] || [ -x build/release/yantrad ]; then
+  python scripts/docs.py  # after the OpenAPI document, which it reads
+else
+  echo "docs/reference is not checked: it needs the runtime. Build it with make build." >&2
 fi
 echo "Generated files are up to date."

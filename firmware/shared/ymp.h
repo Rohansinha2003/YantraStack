@@ -1,8 +1,8 @@
 // Yantra Micro Protocol 1, device side. Fixed memory, no blocking calls, no dynamic allocation.
 //
-//   host   -> board   >7 READ temp*5F21
-//   board  -> host    <7 OK temp 355 adc*9A01
-//   board  -> host    !HB 12000*77C3            (sent by itself)
+//   host   -> board   >7 READ temp*AC30
+//   board  -> host    <7 OK temp 355 adc*7F61
+//   board  -> host    !HB 12000*A5FD            (sent by itself)
 //
 // The number links a reply to its request. The CRC-16 covers everything before '*'. A line that
 // is too long, damaged or unknown is refused and counted. There is deliberately no command that

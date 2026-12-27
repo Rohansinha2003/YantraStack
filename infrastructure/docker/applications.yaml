@@ -1,0 +1,19 @@
+# Lets installed applications start inside the container.
+#
+# The runtime gives every application a sandbox of its own (bubblewrap). Docker forbids building one, so without this
+# file applications are refused with NO_SANDBOX, and everything else works. This file allows what bubblewrap needs, which
+# makes the wall around the container itself thinner: namespaces and mounts inside it, and the whole of /proc. The
+# container still has no capabilities and no root.
+#
+#   export COMPOSE_FILE=infrastructure/docker/compose.yaml:infrastructure/docker/applications.yaml
+#
+# On Ubuntu 23.10 and newer, AppArmor has to allow it as well. Load the profile once, and name it:
+#   sudo apparmor_parser --replace infrastructure/docker/yantrastack-container.apparmor
+#   export YANTRA_APPARMOR=yantrastack-container
+services:
+  yantra:
+    security_opt: !override
+      - no-new-privileges:true
+      - seccomp:../docker/seccomp.json
+      - apparmor:${YANTRA_APPARMOR:-unconfined}
+      - systempaths=unconfined

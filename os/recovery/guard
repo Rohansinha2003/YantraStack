@@ -15,8 +15,13 @@ export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
 say() { echo "yantrastack: $*"; }
 name_of() { basename "$(readlink -f "$base/$1" 2>/dev/null)" 2>/dev/null; }
-yantra() { runuser -u yantra -- env YANTRA_HOME=/var/lib/yantrastack "$base/current/python/bin/python" -m yantrastack.cli.main "$@"; }
-# An update writes the file "pending" before it changes the release: the new version, and the backup made before it.
+yantra() { # RELEASE ARGUMENTS...: the command line of one of the releases
+  python="$base/releases/$1/python/bin/python"
+  shift
+  runuser -u yantra -- env YANTRA_HOME=/var/lib/yantrastack "$python" -m yantrastack.cli.main "$@"
+}
+# Whoever changes the release writes the file "pending" first: the new version, the backup made before it, and the
+# release that one could go back to until then.
 trying() { [ -e "$state/pending" ] && [ "$(sed -n 1p "$state/pending")" = "$(name_of current)" ]; }
 
 keep() { # NAME TEXT: a small file that survives a power cut
@@ -33,21 +38,25 @@ on_boot_partition() { # prints the path of a file there
 point() { ln -sfn "releases/$2" "$base/.$1.new" && mv -T "$base/.$1.new" "$base/$1"; }
 
 outcome() { # VERSION OK ERROR: what Studio shows about the last update
-  why=null
+  version=null why=null
+  [ -z "$1" ] || version="\"$1\""
   [ -z "$3" ] || why="\"$(printf '%s' "$3" | tr -d '"\134' | tr '\n' ' ')\""
-  keep update.json "{\"version\": \"$1\", \"now\": \"$(name_of current)\", \"ok\": $2, \"error\": $why, \"at\": $(date +%s)000}"
+  keep update.json "{\"version\": $version, \"now\": \"$(name_of current)\", \"ok\": $2, \"error\": $why, \"at\": $(date +%s)000}"
 }
 
 rollback() { # WHY
   here="$(name_of current)" there="$(name_of previous)"
   if [ -z "$there" ] || [ ! -x "$base/releases/$there/bin/yantrad" ]; then say "There is no release to go back to"; return 1; fi
   say "Going back from release $here to $there. $1"
-  saved=
-  if trying; then saved="$(sed -n 2p "$state/pending")"; fi
-  point current "$there" && point previous "$here"
-  "$base/current/share/system/apply.sh"
+  saved='' older="$here"
+  if trying; then saved="$(sed -n 2p "$state/pending")" older="$(sed -n 3p "$state/pending")"; fi
   # A release that never worked may have changed the form of the data, so the backup from before it goes back in place.
-  if [ -n "$saved" ]; then yantra backup restore "$saved" --yes || say "The data could not be restored from $saved"; fi
+  # The data comes first and the release after it: if the power fails in between, the next start does both again.
+  if [ -n "$saved" ]; then yantra "$there" backup restore "$saved" --yes || say "The data could not be restored from $saved"; fi
+  point current "$there"
+  # A release that did not prove itself is not one to go back to.
+  if [ -n "$older" ] && [ -x "$base/releases/$older/bin/yantrad" ]; then point previous "$older"; else rm -f /opt/yantrastack/previous; fi
+  "$base/current/share/system/apply.sh"
   rm -f /var/lib/yantrastack-system/pending
   outcome "$here" false "$1"
 }
@@ -67,7 +76,12 @@ boot() {
   mkdir -p "$state"
   rm -f /run/yantra-recovery
   prepare_new_computer
+  if [ -e "$state/installing" ]; then # the power failed during an update that came from Studio
+    rm -f /var/lib/yantrastack-system/installing /var/lib/yantrastack-system/release.yup
+    [ -e "$state/pending" ] || outcome "" false "The computer was switched off before the update was installed. Please start it again"
+  fi
   count=$(($(cat "$state/starts" 2>/dev/null || echo 0) + 1))
+  [ -e "$settings/service.env" ] || count=0 # a computer that waits for its first setup has nothing to prove
   keep starts "$count"
   why=
   if grep -qw yantra.recovery /proc/cmdline; then
@@ -84,11 +98,13 @@ boot() {
   if [ -n "$why" ]; then
     say "Recovery: $why"
     echo "$why" >/run/yantra-recovery
+  elif [ -e "$state/pending" ]; then # the power may have failed while the system files were being replaced
+    "$base/current/share/system/apply.sh"
   fi
 }
 
 health() {
-  if said="$(yantra system health 2>&1)"; then
+  if said="$(yantra "$(name_of current)" system health 2>&1)"; then
     if trying; then outcome "$(name_of current)" true ""
     elif [ -e "$state/pending" ]; then outcome "$(sed -n 1p "$state/pending")" false "The computer was switched off before the release was changed"; fi
     rm -f /var/lib/yantrastack-system/pending

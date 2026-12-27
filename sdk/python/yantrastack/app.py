@@ -15,6 +15,8 @@ from .robot import Robot
 
 
 class App:
+    """What an installed application gets from the runtime: ``args``, its robot, the folder ``data_dir``, and the wish to stop."""
+
     def __init__(self) -> None:
         self.name = os.environ.get("YANTRA_APP", "local")
         self.args: dict[str, Any] = json.loads(os.environ.get("YANTRA_ARGS") or "{}")
@@ -27,6 +29,7 @@ class App:
 
     @property
     def runtime(self) -> Runtime:
+        """The session of this run. It has the permissions that the manifest asks for."""
         if self._runtime is None:
             self._runtime = Runtime()
         return self._runtime
@@ -39,9 +42,11 @@ class App:
         return Robot.connect(device, self.runtime)
 
     def log(self, message: str, **fields: Any) -> None:
+        """Write a line into the log of the application, as JSON if there are fields."""
         print(json.dumps({"message": message, **fields}) if fields else message, flush=True)
 
     def on_stop(self, fn: Callable[[], None]) -> Callable[[], None]:
+        """Call ``fn`` when the application is asked to stop, for example ``app.on_stop(task.cancel)``."""
         self._on_stop.append(fn)
         return fn
 

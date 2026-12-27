@@ -3,6 +3,8 @@ Description=YantraStack runtime
 Documentation=file:/opt/yantrastack/current/docs/operating-system.md
 After=yantra-boot.service network.target
 ConditionPathExists=!/run/yantra-recovery
+# The first setup writes this file. Before that there is nothing to run.
+ConditionPathExists=/etc/yantrastack/service.env
 StartLimitIntervalSec=120
 StartLimitBurst=5
 
@@ -33,14 +35,13 @@ ReadWritePaths=/var/lib/yantrastack
 ProtectHome=yes
 PrivateTmp=yes
 ProtectClock=yes
-ProtectHostname=yes
 RestrictSUIDSGID=yes
 LockPersonality=yes
 RestrictRealtime=yes
 CapabilityBoundingSet=
 UMask=0077
-# Not set, because applications could not get their own sandbox then: RestrictNamespaces, ProtectProc,
-# ProtectKernelTunables, ProtectKernelLogs, ProtectControlGroups.
+# Not set, because applications could not get their own sandbox then: RestrictNamespaces, ProtectProc, ProtectHostname,
+# ProtectKernelTunables, ProtectKernelLogs, ProtectControlGroups. Those that cover a part of /proc forbid a new one.
 
 [Install]
 WantedBy=multi-user.target

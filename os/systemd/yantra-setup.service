@@ -10,6 +10,7 @@ ConditionPathExists=!/run/yantra-recovery
 [Service]
 Type=oneshot
 RemainAfterExit=yes
+Environment=YANTRA_HOME=/var/lib/yantrastack
 ExecStart=/opt/yantrastack/current/python/bin/python -m yantrastack.cli.main setup --boot
 StandardOutput=journal+console
 TimeoutStartSec=infinity

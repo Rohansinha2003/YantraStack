@@ -21,5 +21,6 @@ def install(app: FastAPI) -> bool:
     provider = TracerProvider(resource=Resource.create({"service.name": "yantra-api"}))
     provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
     trace.set_tracer_provider(provider)
-    FastAPIInstrumentor.instrument_app(app)
+    # Programs that look every few seconds would hide what people do.
+    FastAPIInstrumentor.instrument_app(app, excluded_urls="healthz,api/v1/metrics", exclude_spans=["send", "receive"])
     return True

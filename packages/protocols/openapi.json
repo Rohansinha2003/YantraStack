@@ -682,6 +682,114 @@
         "title": "Code",
         "type": "object"
       },
+      "CollectCommands": {
+        "additionalProperties": false,
+        "properties": {
+          "results": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CommandResult"
+            },
+            "maxItems": 50,
+            "title": "Results",
+            "type": "array"
+          },
+          "wait_s": {
+            "default": 0,
+            "maximum": 25.0,
+            "minimum": 0.0,
+            "title": "Wait S",
+            "type": "number"
+          }
+        },
+        "title": "CollectCommands",
+        "type": "object"
+      },
+      "CollectedCommand": {
+        "properties": {
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "method",
+          "params",
+          "by",
+          "expires_at"
+        ],
+        "title": "CollectedCommand",
+        "type": "object"
+      },
+      "CollectedCommands": {
+        "properties": {
+          "commands": {
+            "items": {
+              "$ref": "#/components/schemas/CollectedCommand"
+            },
+            "title": "Commands",
+            "type": "array"
+          },
+          "now": {
+            "title": "Now",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "commands",
+          "now"
+        ],
+        "title": "CollectedCommands",
+        "type": "object"
+      },
+      "CommandResult": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "result": {
+            "additionalProperties": true,
+            "title": "Result",
+            "type": "object"
+          },
+          "state": {
+            "enum": [
+              "done",
+              "refused",
+              "expired"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "result"
+        ],
+        "title": "CommandResult",
+        "type": "object"
+      },
       "Commissioning": {
         "additionalProperties": false,
         "description": "Statements by a person who has checked the machine. All of them are needed.",
@@ -1264,6 +1372,305 @@
         "title": "FirmwareOut",
         "type": "object"
       },
+      "FleetCode": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "expires_at"
+        ],
+        "title": "FleetCode",
+        "type": "object"
+      },
+      "FleetCommandIn": {
+        "additionalProperties": false,
+        "properties": {
+          "lasts_s": {
+            "default": 15,
+            "description": "If the computer cannot be reached within this time, it is never carried out.",
+            "maximum": 300.0,
+            "minimum": 5.0,
+            "title": "Lasts S",
+            "type": "integer"
+          },
+          "method": {
+            "enum": [
+              "stop_all",
+              "tasks.cancel",
+              "tasks.run",
+              "apps.start",
+              "apps.stop",
+              "devices.connect",
+              "devices.disconnect",
+              "devices.disarm"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Params",
+            "type": "object"
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "title": "FleetCommandIn",
+        "type": "object"
+      },
+      "FleetCommandOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": true,
+            "title": "Params",
+            "type": "object"
+          },
+          "requested_by": {
+            "title": "Requested By",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "state": {
+            "description": "'unanswered': it was handed over, and nobody knows whether it was carried out.",
+            "enum": [
+              "waiting",
+              "delivered",
+              "done",
+              "refused",
+              "expired",
+              "unanswered"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "method",
+          "params",
+          "requested_by",
+          "state",
+          "created_at",
+          "expires_at",
+          "finished_at",
+          "result"
+        ],
+        "title": "FleetCommandOut",
+        "type": "object"
+      },
+      "FleetOut": {
+        "properties": {
+          "certificate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SHA-256 of the certificate of this service. A computer that joins checks it.",
+            "title": "Certificate"
+          },
+          "membership": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Membership"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reachable": {
+            "description": "False if this service only listens for this computer itself.",
+            "title": "Reachable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "membership",
+          "certificate",
+          "reachable"
+        ],
+        "title": "FleetOut",
+        "type": "object"
+      },
+      "FleetReport": {
+        "additionalProperties": false,
+        "properties": {
+          "allow": {
+            "enum": [
+              "watch",
+              "stop",
+              "operate"
+            ],
+            "title": "Allow",
+            "type": "string"
+          },
+          "apps": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As from `apps`. Only when something changed.",
+            "title": "Apps"
+          },
+          "audit": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReportedAudit"
+            },
+            "title": "Audit",
+            "type": "array"
+          },
+          "devices": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As from `devices`. Only when something changed.",
+            "title": "Devices"
+          },
+          "drivers": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As from `drivers`. Only when something changed.",
+            "title": "Drivers"
+          },
+          "events": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReportedEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "platform": {
+            "maxLength": 200,
+            "title": "Platform",
+            "type": "string"
+          },
+          "problem": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Problem",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportedStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tasks": {
+            "default": [],
+            "description": "As from `tasks`: those that began, changed or ended.",
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Tasks",
+            "type": "array"
+          },
+          "telemetry": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Measurement"
+            },
+            "title": "Telemetry",
+            "type": "array"
+          }
+        },
+        "required": [
+          "allow",
+          "platform"
+        ],
+        "title": "FleetReport",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1426,6 +1833,82 @@
         "title": "Interface",
         "type": "object"
       },
+      "JoinFleet": {
+        "additionalProperties": false,
+        "description": "Sent by a computer that wants to be part of this fleet.",
+        "properties": {
+          "allow": {
+            "default": "stop",
+            "description": "What its owner lets the fleet do there.",
+            "enum": [
+              "watch",
+              "stop",
+              "operate"
+            ],
+            "title": "Allow",
+            "type": "string"
+          },
+          "code": {
+            "description": "Shown once, in Studio under Fleet or by `yantra fleet code`.",
+            "maxLength": 20,
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._-]{0,62}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "platform": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Platform",
+            "type": "string"
+          },
+          "public_key": {
+            "description": "Ed25519, base64. Every later request is signed with its private half.",
+            "maxLength": 100,
+            "title": "Public Key",
+            "type": "string"
+          },
+          "version": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "public_key"
+        ],
+        "title": "JoinFleet",
+        "type": "object"
+      },
+      "Joined": {
+        "properties": {
+          "hub": {
+            "title": "Hub",
+            "type": "string"
+          },
+          "node": {
+            "title": "Node",
+            "type": "string"
+          },
+          "now": {
+            "title": "Now",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "node",
+          "hub",
+          "now"
+        ],
+        "title": "Joined",
+        "type": "object"
+      },
       "LastUpdate": {
         "properties": {
           "at": {
@@ -1541,6 +2024,88 @@
           "kind"
         ],
         "title": "Me",
+        "type": "object"
+      },
+      "Measurement": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "integer"
+          },
+          "metric": {
+            "maxLength": 64,
+            "title": "Metric",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "metric",
+          "value",
+          "at"
+        ],
+        "title": "Measurement",
+        "type": "object"
+      },
+      "Membership": {
+        "description": "What this computer reports to, if it is a member of another computer's fleet.",
+        "properties": {
+          "allow": {
+            "enum": [
+              "watch",
+              "stop",
+              "operate"
+            ],
+            "title": "Allow",
+            "type": "string"
+          },
+          "connected": {
+            "title": "Connected",
+            "type": "boolean"
+          },
+          "hub": {
+            "title": "Hub",
+            "type": "string"
+          },
+          "hub_name": {
+            "title": "Hub Name",
+            "type": "string"
+          },
+          "last_contact_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Contact At"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of this computer in that fleet.",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hub",
+          "hub_name",
+          "name",
+          "allow",
+          "connected",
+          "last_contact_at",
+          "message"
+        ],
+        "title": "Membership",
         "type": "object"
       },
       "ModelOut": {
@@ -1862,6 +2427,404 @@
         "title": "NewUser",
         "type": "object"
       },
+      "NodeApp": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "title",
+          "state"
+        ],
+        "title": "NodeApp",
+        "type": "object"
+      },
+      "NodeDetail": {
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/NodeApp"
+            },
+            "title": "Apps",
+            "type": "array"
+          },
+          "commands": {
+            "items": {
+              "$ref": "#/components/schemas/FleetCommandOut"
+            },
+            "title": "Commands",
+            "type": "array"
+          },
+          "computer": {
+            "$ref": "#/components/schemas/NodeOut"
+          },
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/NodeDevice"
+            },
+            "title": "Devices",
+            "type": "array"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventOut"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "measurements": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Measurements",
+            "type": "object"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/NodeTask"
+            },
+            "title": "Tasks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "computer",
+          "devices",
+          "apps",
+          "tasks",
+          "events",
+          "commands",
+          "measurements"
+        ],
+        "title": "NodeDetail",
+        "type": "object"
+      },
+      "NodeDevice": {
+        "properties": {
+          "armed_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Armed Until"
+          },
+          "capabilities": {
+            "items": {
+              "$ref": "#/components/schemas/Capability"
+            },
+            "title": "Capabilities",
+            "type": "array"
+          },
+          "driver": {
+            "title": "Driver",
+            "type": "string"
+          },
+          "health": {
+            "title": "Health",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "manufacturer": {
+            "title": "Manufacturer",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "driver",
+          "model",
+          "manufacturer",
+          "simulated",
+          "link",
+          "health",
+          "armed_until",
+          "capabilities"
+        ],
+        "title": "NodeDevice",
+        "type": "object"
+      },
+      "NodeOut": {
+        "properties": {
+          "allow": {
+            "enum": [
+              "watch",
+              "stop",
+              "operate"
+            ],
+            "title": "Allow",
+            "type": "string"
+          },
+          "enrolled_at": {
+            "format": "date-time",
+            "title": "Enrolled At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "local": {
+            "title": "Local",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "online": {
+            "description": "It reported within the last 20 seconds.",
+            "title": "Online",
+            "type": "boolean"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "problem": {
+            "title": "Problem",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "local",
+          "platform",
+          "version",
+          "allow",
+          "problem",
+          "online",
+          "last_seen_at",
+          "enrolled_at"
+        ],
+        "title": "NodeOut",
+        "type": "object"
+      },
+      "NodeSummary": {
+        "properties": {
+          "active_tasks": {
+            "title": "Active Tasks",
+            "type": "integer"
+          },
+          "allow": {
+            "enum": [
+              "watch",
+              "stop",
+              "operate"
+            ],
+            "title": "Allow",
+            "type": "string"
+          },
+          "armed": {
+            "title": "Armed",
+            "type": "integer"
+          },
+          "devices": {
+            "title": "Devices",
+            "type": "integer"
+          },
+          "enrolled_at": {
+            "format": "date-time",
+            "title": "Enrolled At",
+            "type": "string"
+          },
+          "faulted": {
+            "title": "Faulted",
+            "type": "integer"
+          },
+          "hardware": {
+            "description": "Devices that are not simulated.",
+            "title": "Hardware",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "local": {
+            "title": "Local",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "online": {
+            "description": "It reported within the last 20 seconds.",
+            "title": "Online",
+            "type": "boolean"
+          },
+          "online_devices": {
+            "title": "Online Devices",
+            "type": "integer"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "problem": {
+            "title": "Problem",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "local",
+          "platform",
+          "version",
+          "allow",
+          "problem",
+          "online",
+          "last_seen_at",
+          "enrolled_at",
+          "devices",
+          "hardware",
+          "online_devices",
+          "faulted",
+          "armed",
+          "active_tasks"
+        ],
+        "title": "NodeSummary",
+        "type": "object"
+      },
+      "NodeTask": {
+        "properties": {
+          "capability": {
+            "title": "Capability",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "device": {
+            "title": "Device",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "device",
+          "capability",
+          "owner",
+          "state",
+          "simulated",
+          "created_at",
+          "finished_at",
+          "error"
+        ],
+        "title": "NodeTask",
+        "type": "object"
+      },
       "Online": {
         "additionalProperties": true,
         "properties": {
@@ -2110,6 +3073,25 @@
           "default"
         ],
         "title": "Param",
+        "type": "object"
+      },
+      "Permit": {
+        "additionalProperties": false,
+        "properties": {
+          "allow": {
+            "enum": [
+              "watch",
+              "stop",
+              "operate"
+            ],
+            "title": "Allow",
+            "type": "string"
+          }
+        },
+        "required": [
+          "allow"
+        ],
+        "title": "Permit",
         "type": "object"
       },
       "PlanOut": {
@@ -2453,6 +3435,110 @@
           "frame"
         ],
         "title": "Quantity",
+        "type": "object"
+      },
+      "ReportedAudit": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "maxLength": 64,
+            "title": "Action",
+            "type": "string"
+          },
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "at": {
+            "title": "At",
+            "type": "integer"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "outcome": {
+            "maxLength": 64,
+            "title": "Outcome",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "actor",
+          "action",
+          "target",
+          "outcome",
+          "details"
+        ],
+        "title": "ReportedAudit",
+        "type": "object"
+      },
+      "ReportedEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "integer"
+          },
+          "data": {
+            "additionalProperties": true,
+            "title": "Data",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "severity": {
+            "maxLength": 16,
+            "title": "Severity",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "topic": {
+            "maxLength": 64,
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "topic",
+          "severity",
+          "source",
+          "data"
+        ],
+        "title": "ReportedEvent",
+        "type": "object"
+      },
+      "ReportedStatus": {
+        "additionalProperties": true,
+        "properties": {
+          "version": {
+            "maxLength": 40,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "ReportedStatus",
         "type": "object"
       },
       "Requires": {
@@ -3302,6 +4388,29 @@
         "title": "StoragePart",
         "type": "object"
       },
+      "Synced": {
+        "properties": {
+          "audit_cursor": {
+            "title": "Audit Cursor",
+            "type": "integer"
+          },
+          "event_cursor": {
+            "title": "Event Cursor",
+            "type": "integer"
+          },
+          "now": {
+            "title": "Now",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "event_cursor",
+          "audit_cursor",
+          "now"
+        ],
+        "title": "Synced",
+        "type": "object"
+      },
       "SystemOut": {
         "properties": {
           "database": {
@@ -3973,6 +5082,7 @@
     },
     "/api/v1/ai/models": {
       "get": {
+        "description": "Models on this computer, with their purpose, origin and measurements.",
         "operationId": "list_models",
         "responses": {
           "200": {
@@ -4071,6 +5181,7 @@
     },
     "/api/v1/ai/models/{name}/{version}": {
       "delete": {
+        "description": "Only models that somebody added can be removed.",
         "operationId": "remove_model",
         "parameters": [
           {
@@ -4122,6 +5233,7 @@
     },
     "/api/v1/ai/proposals": {
       "get": {
+        "description": "Requests in words and what became of them, newest first.",
         "operationId": "list_proposals",
         "parameters": [
           {
@@ -4211,6 +5323,7 @@
     },
     "/api/v1/ai/proposals/{proposal}": {
       "get": {
+        "description": "One proposal with its steps, checks, rehearsal and report.",
         "operationId": "get_proposal",
         "parameters": [
           {
@@ -4253,6 +5366,7 @@
     },
     "/api/v1/ai/proposals/{proposal}/reject": {
       "post": {
+        "description": "Decide against a proposal. Nothing moves.",
         "operationId": "reject_proposal",
         "parameters": [
           {
@@ -4437,6 +5551,7 @@
     },
     "/api/v1/ai/settings": {
       "get": {
+        "description": "Who interprets requests in words, and with which model.",
         "operationId": "get_ai_settings",
         "responses": {
           "200": {
@@ -4456,6 +5571,7 @@
         ]
       },
       "put": {
+        "description": "A model server must be in this network. Interpreters outside this computer only get what `GET /ai/providers` says.",
         "operationId": "change_ai_settings",
         "requestBody": {
           "content": {
@@ -4550,6 +5666,7 @@
     },
     "/api/v1/apps": {
       "get": {
+        "description": "Installed applications and whether they run.",
         "operationId": "list_apps",
         "responses": {
           "200": {
@@ -4623,6 +5740,7 @@
     },
     "/api/v1/apps/{name}": {
       "delete": {
+        "description": "Its data stays on this computer unless `delete_data` is given.",
         "operationId": "uninstall_app",
         "parameters": [
           {
@@ -4673,6 +5791,7 @@
         ]
       },
       "get": {
+        "description": "One application with its last runs and its installed versions.",
         "operationId": "get_app",
         "parameters": [
           {
@@ -4715,6 +5834,7 @@
     },
     "/api/v1/apps/{name}/install": {
       "post": {
+        "description": "Install a version from the registry of this computer, with the permissions that its manifest asks for.",
         "operationId": "install_app",
         "parameters": [
           {
@@ -4767,6 +5887,7 @@
     },
     "/api/v1/apps/{name}/logs": {
       "get": {
+        "description": "The newest lines that the application wrote.",
         "operationId": "app_logs",
         "parameters": [
           {
@@ -4868,6 +5989,7 @@
     },
     "/api/v1/apps/{name}/start": {
       "post": {
+        "description": "Connect the device and start the application in its sandbox.",
         "operationId": "start_app",
         "parameters": [
           {
@@ -4920,6 +6042,7 @@
     },
     "/api/v1/apps/{name}/stop": {
       "post": {
+        "description": "Ask the application to end. What it started is cancelled.",
         "operationId": "stop_app",
         "parameters": [
           {
@@ -4962,7 +6085,7 @@
     },
     "/api/v1/audit": {
       "get": {
-        "description": "Who did what: settings, arming, users, installations.",
+        "description": "Who did what on this computer: settings, arming, users, installations.",
         "operationId": "list_audit",
         "parameters": [
           {
@@ -5118,6 +6241,7 @@
     },
     "/api/v1/auth/logout": {
       "post": {
+        "description": "End this session.",
         "operationId": "logout",
         "responses": {
           "200": {
@@ -5139,6 +6263,7 @@
     },
     "/api/v1/auth/me": {
       "get": {
+        "description": "Who is signed in, and with which role.",
         "operationId": "me",
         "responses": {
           "200": {
@@ -5268,6 +6393,7 @@
     },
     "/api/v1/auth/tokens/{token_id}": {
       "delete": {
+        "description": "End one of your sessions, or make one of your API tokens invalid.",
         "operationId": "revoke_token",
         "parameters": [
           {
@@ -5380,6 +6506,7 @@
     },
     "/api/v1/credentials/{name}": {
       "delete": {
+        "description": "The service that needed it cannot be used until there is a new one.",
         "operationId": "delete_credential",
         "parameters": [
           {
@@ -5475,6 +6602,7 @@
     },
     "/api/v1/devices": {
       "get": {
+        "description": "Every registered device with what it offers and how it is.",
         "operationId": "list_devices",
         "responses": {
           "200": {
@@ -5498,6 +6626,7 @@
         ]
       },
       "post": {
+        "description": "Register a device with a driver. Nothing is connected yet.",
         "operationId": "add_device",
         "requestBody": {
           "content": {
@@ -5565,6 +6694,7 @@
     },
     "/api/v1/devices/{device}": {
       "delete": {
+        "description": "Forget a device. Its history stays.",
         "operationId": "remove_device",
         "parameters": [
           {
@@ -5605,6 +6735,7 @@
         ]
       },
       "get": {
+        "description": "One device with what it offers and how it is.",
         "operationId": "get_device",
         "parameters": [
           {
@@ -5753,6 +6884,7 @@
     },
     "/api/v1/devices/{device}/connect": {
       "post": {
+        "description": "Start its driver and connect. Nothing moves.",
         "operationId": "connect_device",
         "parameters": [
           {
@@ -5842,6 +6974,7 @@
     },
     "/api/v1/devices/{device}/disarm": {
       "post": {
+        "description": "End the permission to move at once, and stop what moves. This is not an emergency stop.",
         "operationId": "disarm_device",
         "parameters": [
           {
@@ -5884,6 +7017,7 @@
     },
     "/api/v1/devices/{device}/disconnect": {
       "post": {
+        "description": "Stop what runs on it and end its driver.",
         "operationId": "disconnect_device",
         "parameters": [
           {
@@ -6050,6 +7184,7 @@
     },
     "/api/v1/devices/{device}/lease": {
       "delete": {
+        "description": "Give a reservation back before its time is over.",
         "operationId": "release_device",
         "parameters": [
           {
@@ -6266,6 +7401,7 @@
     },
     "/api/v1/devices/{device}/state": {
       "get": {
+        "description": "The present state, measured by the driver now.",
         "operationId": "read_state",
         "parameters": [
           {
@@ -6322,6 +7458,7 @@
     },
     "/api/v1/drivers": {
       "get": {
+        "description": "Installed drivers, and why one cannot be used here.",
         "operationId": "list_drivers",
         "responses": {
           "200": {
@@ -6347,6 +7484,7 @@
     },
     "/api/v1/drivers/rescan": {
       "post": {
+        "description": "Look for new drivers in the driver folders.",
         "operationId": "rescan_drivers",
         "responses": {
           "200": {
@@ -6419,6 +7557,7 @@
     },
     "/api/v1/events": {
       "get": {
+        "description": "What happened on this computer. Events of other computers are found under `fleet`.",
         "operationId": "list_events",
         "parameters": [
           {
@@ -6556,6 +7695,423 @@
         ]
       }
     },
+    "/api/v1/fleet": {
+      "get": {
+        "description": "Which fleet this computer belongs to, and how others recognise it.",
+        "operationId": "get_fleet",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get fleet",
+        "tags": [
+          "fleet"
+        ]
+      }
+    },
+    "/api/v1/fleet/codes": {
+      "post": {
+        "description": "A code with which one computer can join within 15 minutes.",
+        "operationId": "create_fleet_code",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetCode"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Create fleet code",
+        "tags": [
+          "fleet"
+        ]
+      }
+    },
+    "/api/v1/fleet/commands": {
+      "post": {
+        "description": "Hands every command out once. Waits for one if there is none yet.",
+        "operationId": "collect_fleet_commands",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectCommands"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectedCommands"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Collect fleet commands",
+        "tags": [
+          "fleet"
+        ]
+      }
+    },
+    "/api/v1/fleet/join": {
+      "post": {
+        "description": "With a code that a person got from this fleet.",
+        "operationId": "join_fleet",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinFleet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Joined"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Join fleet",
+        "tags": [
+          "fleet"
+        ]
+      }
+    },
+    "/api/v1/fleet/leave": {
+      "post": {
+        "description": "Sent by a computer that no longer wants to report here.",
+        "operationId": "member_leaves",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Member leaves",
+        "tags": [
+          "fleet"
+        ]
+      }
+    },
+    "/api/v1/fleet/membership": {
+      "delete": {
+        "description": "Stop reporting to the hub. It works without the hub, too.",
+        "operationId": "leave_fleet",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Leave fleet",
+        "tags": [
+          "fleet"
+        ]
+      },
+      "put": {
+        "description": "What the fleet may do on this computer.",
+        "operationId": "permit_fleet",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Permit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Membership"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Permit fleet",
+        "tags": [
+          "fleet"
+        ]
+      }
+    },
+    "/api/v1/fleet/nodes": {
+      "get": {
+        "description": "The computers of this fleet, and when each was last heard.",
+        "operationId": "list_nodes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NodeSummary"
+                  },
+                  "title": "Response List Nodes",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List nodes",
+        "tags": [
+          "fleet"
+        ]
+      }
+    },
+    "/api/v1/fleet/nodes/{node}": {
+      "delete": {
+        "description": "The computer is no longer accepted. What it reported stays in the history.",
+        "operationId": "remove_node",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node",
+            "required": true,
+            "schema": {
+              "title": "Node",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove node",
+        "tags": [
+          "fleet"
+        ]
+      },
+      "get": {
+        "description": "The last reported state of a computer, and its newest tasks, events and commands.",
+        "operationId": "get_node",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node",
+            "required": true,
+            "schema": {
+              "title": "Node",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get node",
+        "tags": [
+          "fleet"
+        ]
+      }
+    },
+    "/api/v1/fleet/nodes/{node}/commands": {
+      "post": {
+        "description": "Ask a computer to do something its owner allows. It collects the command itself, usually at once. This is not an emergency stop.",
+        "operationId": "send_fleet_command",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node",
+            "required": true,
+            "schema": {
+              "title": "Node",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetCommandIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetCommandOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send fleet command",
+        "tags": [
+          "fleet"
+        ]
+      }
+    },
+    "/api/v1/fleet/sync": {
+      "post": {
+        "description": "What is new on a member. The reply says up to where its journal has arrived.",
+        "operationId": "report_to_fleet",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Synced"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report to fleet",
+        "tags": [
+          "fleet"
+        ]
+      }
+    },
     "/api/v1/logs": {
       "get": {
         "description": "The newest lines of the runtime's log.",
@@ -6675,6 +8231,7 @@
     },
     "/api/v1/preferences/{key}": {
       "put": {
+        "description": "Remember something for you.",
         "operationId": "set_preference",
         "parameters": [
           {
@@ -6749,6 +8306,7 @@
     },
     "/api/v1/settings": {
       "get": {
+        "description": "Settings of the runtime with value, default, limits and meaning.",
         "operationId": "list_settings",
         "responses": {
           "200": {
@@ -6774,6 +8332,7 @@
     },
     "/api/v1/settings/{key}": {
       "put": {
+        "description": "`restart_required` in the list says whether it takes effect at the next start.",
         "operationId": "change_setting",
         "parameters": [
           {
@@ -6828,6 +8387,7 @@
     },
     "/api/v1/system": {
       "get": {
+        "description": "Versions, the load of this computer, and whether the runtime and the database work.",
         "operationId": "get_system",
         "responses": {
           "200": {
@@ -6849,6 +8409,7 @@
     },
     "/api/v1/system/backups": {
       "get": {
+        "description": "Backups on this computer, newest first.",
         "operationId": "list_backups",
         "responses": {
           "200": {
@@ -6872,6 +8433,7 @@
         ]
       },
       "post": {
+        "description": "Settings, history, applications and their data in one file, without keys and tokens. The runtime may keep running.",
         "operationId": "create_backup",
         "responses": {
           "201": {
@@ -6893,6 +8455,7 @@
     },
     "/api/v1/system/backups/{name}": {
       "delete": {
+        "description": "This cannot be undone.",
         "operationId": "delete_backup",
         "parameters": [
           {
@@ -6933,6 +8496,7 @@
         ]
       },
       "get": {
+        "description": "The file itself.",
         "operationId": "download_backup",
         "parameters": [
           {
@@ -7018,6 +8582,7 @@
     },
     "/api/v1/system/doctor": {
       "get": {
+        "description": "Checks of the installation, each with a result and a message.",
         "operationId": "run_doctor",
         "responses": {
           "200": {
@@ -7319,6 +8884,7 @@
     },
     "/api/v1/tasks": {
       "get": {
+        "description": "Newest first, one page at a time.",
         "operationId": "list_tasks",
         "parameters": [
           {
@@ -7538,6 +9104,7 @@
     },
     "/api/v1/tasks/{task}": {
       "get": {
+        "description": "One task with every change of its state.",
         "operationId": "get_task",
         "parameters": [
           {
@@ -7623,6 +9190,7 @@
     },
     "/api/v1/tasks/{task}/start": {
       "post": {
+        "description": "Start a task that was created. `simulation` has to say what the machine is, and `basis` can insist on the plan that a person saw.",
         "operationId": "start_task",
         "parameters": [
           {
@@ -7785,6 +9353,7 @@
     },
     "/api/v1/users": {
       "get": {
+        "description": "Everyone who may sign in, with role and last sign-in.",
         "operationId": "list_users",
         "responses": {
           "200": {
@@ -7808,6 +9377,7 @@
         ]
       },
       "post": {
+        "description": "Name, password and role: viewer, operator or admin.",
         "operationId": "add_user",
         "requestBody": {
           "content": {
@@ -7849,6 +9419,7 @@
     },
     "/api/v1/users/{name}": {
       "delete": {
+        "description": "Ends the user's sessions and tokens. The last administrator cannot be removed.",
         "operationId": "remove_user",
         "parameters": [
           {

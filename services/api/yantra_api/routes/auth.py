@@ -55,6 +55,7 @@ def redeem_code(body: Code, request: Request, response: Response, shared: Shared
 
 @router.post("/auth/logout")
 def logout(who: Who, response: Response, shared: Shared) -> Done:
+    """End this session."""
     shared.access.revoke(who, who.token_id)
     response.delete_cookie(COOKIE, path="/")
     return Done(done="signed out")
@@ -62,6 +63,7 @@ def logout(who: Who, response: Response, shared: Shared) -> Done:
 
 @router.get("/auth/me")
 def me(who: Who) -> Me:
+    """Who is signed in, and with which role."""
     return Me(name=who.user, role=who.role, kind=who.kind)  # type: ignore[arg-type]
 
 
@@ -89,17 +91,20 @@ def create_token(body: NewToken, who: Who, shared: Shared) -> Any:
 
 @router.delete("/auth/tokens/{token_id}")
 def revoke_token(token_id: str, who: Who, shared: Shared) -> Done:
+    """End one of your sessions, or make one of your API tokens invalid."""
     shared.access.revoke(who, token_id)
     return Done(done="revoked")
 
 
 @router.get("/users", response_model=list[UserOut])
 def list_users(who: Admin, shared: Shared) -> Any:
+    """Everyone who may sign in, with role and last sign-in."""
     return shared.access.users()
 
 
 @router.post("/users", response_model=UserOut, status_code=201)
 def add_user(body: NewUser, who: Admin, shared: Shared) -> Any:
+    """Name, password and role: viewer, operator or admin."""
     return shared.access.add_user(body.name, body.password, body.role, who.actor)
 
 
@@ -111,5 +116,6 @@ def change_user(name: str, body: ChangeUser, who: Admin, shared: Shared) -> Any:
 
 @router.delete("/users/{name}")
 def remove_user(name: str, who: Admin, shared: Shared) -> Done:
+    """Ends the user's sessions and tokens. The last administrator cannot be removed."""
     shared.access.remove_user(name, who.actor)
     return Done(done=f"removed {name}")

@@ -166,6 +166,17 @@ def test_incompatible_devices_are_refused_before_anything_starts(runtime, rig, m
     assert runtime.call("apps.get", app="probe")["runs"] == []
 
 
+def test_arguments_are_checked_and_defaults_come_from_the_manifest(runtime, make_app):
+    folder = make_app("import json, yantrastack as y; print(json.dumps(y.App().args))",
+                      extra="args:\n  place: {type: string, default: shelf_2, enum: [shelf_1, shelf_2]}\n  count: {type: integer, default: 3}\n  note: {type: string}\n")
+    outcome, log, _ = run(runtime, folder, count=5)
+    assert outcome == "completed" and json.loads(log[-1].split("   ", 1)[1]) == {"count": 5, "place": "shelf_2"}, log
+    for args, code in (({"plaec": "shelf_1"}, "UNKNOWN_PARAM"), ({"count": "5"}, "TYPE_MISMATCH"), ({"count": 5.5}, "TYPE_MISMATCH"), ({"place": "shelf_9"}, "NOT_ALLOWED")):
+        with raises(code):
+            runtime.call("apps.start", app="probe", args=args)
+    assert len(runtime.call("apps.get", app="probe")["runs"]) == 1
+
+
 # --- Packages ---
 
 def test_signed_packages_install_upgrade_and_roll_back(daemon, runtime, make_app, tmp_path):

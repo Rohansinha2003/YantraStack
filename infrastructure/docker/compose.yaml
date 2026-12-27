@@ -1,0 +1,32 @@
+# YantraStack on one computer: the runtime with its virtual devices, the API and Studio.
+#
+#   docker compose -f infrastructure/docker/compose.yaml up --build --detach --wait
+#   docker compose -f infrastructure/docker/compose.yaml exec yantra yantra studio --no-browser
+#
+# The second command prints a link that signs in once. More files can be added with further -f options:
+#   infrastructure/monitoring/compose.yaml    Prometheus, Grafana and traces
+#   infrastructure/deployment/compose.yaml    a hub with TLS and PostgreSQL
+#   infrastructure/docker/applications.yaml   lets installed applications start inside the container
+name: yantrastack
+
+services:
+  yantra:
+    image: yantrastack:0.3.0
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+    init: true
+    restart: unless-stopped
+    ports: ["127.0.0.1:${YANTRA_PORT:-8787}:8787"] # only this computer, because there is no encryption
+    environment:
+      YANTRA_API_OPTIONS: --behind-proxy --allow-host yantra
+    volumes: ["data:/var/lib/yantrastack"]
+    read_only: true
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+    pids_limit: 512
+
+volumes:
+  data:

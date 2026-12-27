@@ -11,6 +11,7 @@ import yantrastack as y
 from conftest import binary, raises
 from yantrastack import __version__, firmware, packaging
 from yantrastack.drivers.micro import convert
+from yantrastack.ymp import Link, Refused
 
 HEX = b":10000000000102030405060708090A0B0C0D0E0F78\n:00000001FF\n"
 
@@ -48,6 +49,19 @@ if action[1] == "r": open(action[2], "w").write("old program")
 else: open({str(tmp_path / 'written')!r}, "wb").write(open(action[2], "rb").read())
 """)
     return [sys.executable, str(script)]
+
+
+def test_a_board_can_be_given_a_name(board):
+    link = Link(board)
+    try:
+        assert link.hello()["uid"] == "unit-1"
+        for wrong in ("abc", "x" * 17, "Bench", "a_b_c"):
+            with pytest.raises(Refused, match="ID_NOT_STORED"):
+                link.request(f"SETID {wrong}")
+        link.request("SETID bench-2")
+        assert link.hello()["uid"] == "bench-2"
+    finally:
+        link.close()
 
 
 def test_a_package_is_checked_before_use(home, image, tmp_path):

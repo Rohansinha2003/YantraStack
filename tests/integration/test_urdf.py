@@ -10,13 +10,7 @@ from yantra_sim import cell, urdf
 from yantra_sim.arm import ArmDriver
 from yantrastack.driver import DriverError, Execution
 
-TWO_JOINTS = """<robot name="two">
-  <link name="base_link"><visual><geometry><cylinder radius="0.05" length="0.1"/></geometry><origin xyz="0 0 0.05"/></visual></link>
-  <joint name="turn" type="revolute"><parent link="base_link"/><child link="arm"/><origin xyz="0 0 0.3"/><axis xyz="0 0 1"/><limit lower="-1" upper="2" effort="40" velocity="1.5"/></joint>
-  <link name="arm"><inertial><mass value="1"/><inertia ixx="0.01" iyy="0.01" izz="0.01" ixy="0" ixz="0" iyz="0"/></inertial><collision><origin xyz="0.1 0 0"/><geometry><box size="0.2 0.04 0.04"/></geometry></collision></link>
-  <joint name="slide" type="prismatic"><parent link="arm"/><child link="tip"/><origin xyz="0.2 0 0" rpy="0 3.14159265 0"/><axis xyz="0 0 1"/><limit lower="0" upper="0.1" effort="50" velocity="0.2"/></joint>
-  <link name="tip"/>
-</robot>"""
+TWO_JOINTS = (ROOT / "examples/robots/two-joints.urdf").read_text()
 
 
 def model(arm):

@@ -8,6 +8,7 @@ import platform
 import shutil
 import signal
 import socket
+import stat
 import subprocess
 import sys
 import time
@@ -22,6 +23,7 @@ from ..client import Runtime, home_dir
 from ..errors import ConnectionFailed, YantraError
 from ..paths import find_binary, is_checkout, root
 
+PORT = 8787  # of the local API and Studio
 VIRTUAL_DEVICES: list[dict[str, Any]] = [
     {"device": "uno-1", "driver": "virtual-uno", "config": {}},
     {"device": "pi-1", "driver": "virtual-pi", "config": {}},
@@ -87,8 +89,8 @@ def driver_folders(home: Path) -> list[Path]:
 
 def start(home: Path, *, foreground: bool = False) -> dict[str, Any]:
     if is_running(home):
-        with Runtime() as r:
-            return {**r.call("system.status"), "already_running": True}
+        with Runtime() as r:  # started by something else, such as the entry point of a container
+            return {**r.call("system.status"), "already_running": True, "added": provision(home, r)}
     if machine.managed() and not foreground:
         return _with_systemd()
     init(home)
@@ -108,6 +110,8 @@ def start(home: Path, *, foreground: bool = False) -> dict[str, Any]:
                 why = json.loads(why.splitlines()[-1])["message"]
             raise YantraError("START_FAILED", f"The runtime did not start. {why or 'See ' + str(home / 'logs/yantrad.log')}")
         time.sleep(0.03)
+    if (home / "fleet.json").exists():  # the service reports to the hub
+        serve(home)
     with Runtime() as r:
         return {**r.call("system.status"), "already_running": False, "added": provision(home, r)}
 
@@ -164,8 +168,51 @@ def stop(home: Path, *, api: bool = True) -> bool:
     return True
 
 
-def studio(home: Path, port: int) -> dict[str, Any]:
-    """Start the local API and Studio, and return a link that signs in once."""
+def _free_port(wanted: int | None) -> int:
+    """The usual port may belong to another YantraStack on this computer, with a folder of its own."""
+    for port in (wanted or PORT, 0):
+        with socket.socket() as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                s.bind(("127.0.0.1", port))
+                return int(s.getsockname()[1])
+            except OSError:
+                if wanted:
+                    raise YantraError("PORT_IN_USE", f"Another program uses port {port}. Choose another one, or none to get a free one.") from None
+    raise AssertionError
+
+
+def serve(home: Path, port: int | None = None) -> int:
+    """Start the local API and Studio, unless they run already. Returns their port."""
+    if process := _ours(home, "api", "yantra_api"):
+        port = int((home / "run" / "api.port").read_text())
+    else:
+        port = _free_port(port)
+        with (home / "logs" / "api.log").open("a") as log:
+            process = subprocess.Popen([sys.executable, "-m", "yantra_api", "--port", str(port)], stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True, env={**os.environ, "YANTRA_HOME": str(home)})
+    deadline = time.monotonic() + 40
+    while True:
+        with socket.socket() as s:
+            if s.connect_ex(("127.0.0.1", port)) == 0:
+                return port
+        if time.monotonic() > deadline or (isinstance(process, subprocess.Popen) and process.poll() is not None):
+            tail = "\n".join((home / "logs" / "api.log").read_text().splitlines()[-5:])
+            raise YantraError("START_FAILED", f"The API did not start.\n{tail}")
+        time.sleep(0.05)
+
+
+def address(home: Path) -> dict[str, Any] | None:
+    """Where the running service can be reached, and its certificate if it has one."""
+    if not _ours(home, "api", "yantra_api"):
+        return None
+    try:
+        return dict(json.loads((home / "run" / "api.json").read_text()))
+    except (OSError, ValueError):
+        return None
+
+
+def studio(home: Path, port: int | None = None) -> dict[str, Any]:
+    """Start everything, and return a link that signs in once."""
     try:
         from yantra_api import access
     except ImportError as exc:
@@ -174,20 +221,7 @@ def studio(home: Path, port: int) -> dict[str, Any]:
         address = f"https://{platform.node()}.local/"
         return {"url": address, "sign_in": f"{address}#code={access.create_login_code(home)}", "port": 443}
     start(home)
-    if process := _ours(home, "api", "yantra_api"):
-        port = int((home / "run" / "api.port").read_text())
-    else:
-        with (home / "logs" / "api.log").open("a") as log:
-            process = subprocess.Popen([sys.executable, "-m", "yantra_api", "--port", str(port)], stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True, env={**os.environ, "YANTRA_HOME": str(home)})
-        deadline = time.monotonic() + 40
-        while True:
-            with socket.socket() as s:
-                if s.connect_ex(("127.0.0.1", port)) == 0:
-                    break
-            if time.monotonic() > deadline or (isinstance(process, subprocess.Popen) and process.poll() is not None):
-                tail = "\n".join((home / "logs" / "api.log").read_text().splitlines()[-5:])
-                raise YantraError("START_FAILED", f"The API did not start.\n{tail}")
-            time.sleep(0.05)
+    port = serve(home, port)
     return {"url": f"http://127.0.0.1:{port}/", "sign_in": f"http://127.0.0.1:{port}/#code={access.create_login_code(home)}", "port": port}
 
 
@@ -246,5 +280,6 @@ def report(home: Path, target: Path) -> Path:
         for pattern in ("logs/*.log", "logs/yantrad.stderr", "logs/apps/*.log", "crash/*.json"):
             for path in sorted(home.glob(pattern))[-20:]:
                 z.writestr(path.relative_to(home).as_posix(), path.read_bytes()[-500_000:])
-    target.chmod(0o600)
+    # A folder that hands its files to a group is how the installed command line gives this to a person.
+    target.chmod(0o640 if target.parent.stat().st_mode & stat.S_ISGID else 0o600)
     return target

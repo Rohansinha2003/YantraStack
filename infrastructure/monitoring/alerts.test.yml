@@ -1,0 +1,93 @@
+# Tests of alerts.yml, run by scripts/test.sh containers:
+#   promtool test rules alerts.test.yml
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+
+tests:
+  - name: A lost arm is reported after two minutes, one that somebody disconnected and a simulated one are not
+    interval: 1m
+    input_series:
+      - {series: 'yantra_device_fault{device="ur-1", robot="cell-1", simulated="false"}', values: "0 0 1x10"}
+      - {series: 'yantra_device_fault{device="ur-2", robot="cell-1", simulated="false"}', values: "0x12"}
+      - {series: 'yantra_device_fault{device="sim-arm-01", robot="cell-1", simulated="true"}', values: "1x12"}
+    alert_rule_test:
+      - {eval_time: 3m, alertname: DeviceLost, exp_alerts: []}
+      - eval_time: 5m
+        alertname: DeviceLost
+        exp_alerts:
+          - exp_labels: {severity: warning, device: ur-1, robot: cell-1, simulated: "false"}
+            exp_annotations: {summary: "ur-1 on cell-1 is lost", description: "It was not disconnected by anyone, and connecting again has not worked for two minutes. See: yantra devices show ur-1"}
+
+  - name: The service, the runtime and the database
+    interval: 1m
+    input_series:
+      - {series: 'up{job="yantrastack", instance="cell-1.local:443", robot="cell-1"}', values: "1 1 0x10"}
+      - {series: 'up{job="prometheus", instance="localhost:9090", robot="none"}', values: "0x12"}
+      - {series: 'yantra_runtime_up{robot="cell-2"}', values: "1 0x12"}
+      - {series: 'yantra_database_up{robot="cell-3"}', values: "0x12"}
+    alert_rule_test:
+      - {eval_time: 2m, alertname: ServiceUnreachable, exp_alerts: []}
+      - eval_time: 4m
+        alertname: ServiceUnreachable
+        exp_alerts:
+          - exp_labels: {severity: critical, job: yantrastack, instance: "cell-1.local:443", robot: cell-1}
+            exp_annotations: {summary: "cell-1 does not answer", description: "The API of cell-1.local:443 has not answered for a minute. The robot itself may go on working without it."}
+      - eval_time: 4m
+        alertname: RuntimeDown
+        exp_alerts:
+          - exp_labels: {severity: critical, robot: cell-2}
+            exp_annotations: {summary: "The runtime of cell-2 does not run", description: "No task can start, and nothing watches the devices. See: yantra doctor"}
+      - {eval_time: 4m, alertname: HistoryNotWritten, exp_alerts: []}
+      - eval_time: 6m
+        alertname: HistoryNotWritten
+        exp_alerts:
+          - exp_labels: {severity: warning, robot: cell-3}
+            exp_annotations: {summary: "cell-3 cannot write its history", description: "Robots go on working. The database has to be reachable again before the local journal forgets."}
+
+  - name: A runtime that started again
+    interval: 1m
+    input_series:
+      - {series: 'yantra_runtime_uptime_seconds{robot="cell-1"}', values: "600 660 720 780 840 900 30 90 150 210 270 330 390"}
+      - {series: 'yantra_runtime_uptime_seconds{robot="cell-2"}', values: "0+60x12"}
+    alert_rule_test:
+      - {eval_time: 5m, alertname: RuntimeRestarted, exp_alerts: []}
+      - eval_time: 7m
+        alertname: RuntimeRestarted
+        exp_alerts:
+          - exp_labels: {severity: warning, robot: cell-1}
+            exp_annotations: {summary: "The runtime of cell-1 has started again", description: "Tasks that were running have ended and are not repeated. See: yantra logs"}
+
+  - name: A task that lost control counts on a machine and not in a simulation
+    interval: 1m
+    input_series:
+      - {series: 'yantra_tasks_finished_last_hour{state="faulted", simulated="false", robot="cell-1"}', values: "0 1x5"}
+      - {series: 'yantra_tasks_finished_last_hour{state="faulted", simulated="true", robot="cell-2"}', values: "3x6"}
+      - {series: 'yantra_tasks_finished_last_hour{state="completed", simulated="false", robot="cell-3"}', values: "9x6"}
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: TasksFaulted
+        exp_alerts:
+          - exp_labels: {severity: critical, robot: cell-1}
+            exp_annotations: {summary: "cell-1 lost control during a task", description: "Look at the machine before anything else is started. Studio shows the task under Tasks."}
+
+  - name: Disk, memory and errors
+    interval: 1m
+    input_series:
+      - {series: 'yantra_host_disk_free_bytes{robot="cell-1"}', values: "5e9x20"}
+      - {series: 'yantra_host_disk_total_bytes{robot="cell-1"}', values: "100e9x20"}
+      - {series: 'yantra_host_memory_used_bytes{robot="cell-1"}', values: "3e9x20"}
+      - {series: 'yantra_host_memory_total_bytes{robot="cell-1"}', values: "4e9x20"}
+      - {series: 'yantra_api_requests_total{robot="cell-1", method="GET", route="/api/v1/tasks", status="500"}', values: "0+1x20"}
+      - {series: 'yantra_api_requests_total{robot="cell-2", method="GET", route="/api/v1/tasks", status="404"}', values: "0+9x20"}
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: DiskAlmostFull
+        exp_alerts:
+          - exp_labels: {severity: warning, robot: cell-1}
+            exp_annotations: {summary: "cell-1 has 5% of its disk left"}
+      - {eval_time: 12m, alertname: MemoryAlmostFull, exp_alerts: []}
+      - eval_time: 12m
+        alertname: ServerErrors
+        exp_alerts:
+          - exp_labels: {severity: warning, robot: cell-1}
+            exp_annotations: {summary: "The API of cell-1 fails", description: "10 requests in ten minutes ended with an error of the service."}

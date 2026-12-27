@@ -1,0 +1,19 @@
+{
+  "schema": "yantra.driver/v1", "name": "universal-robots", "version": "1.0.0", "publisher": "YantraStack",
+  "description": "An arm of Universal Robots with PolyScope 5: positions by RTDE, movements as small programs that the robot stops by itself when it no longer hears from this computer. Written after the maker's documentation and never tried on a robot.",
+  "runtime": "python", "entrypoint": "driver.py", "protocol": 1, "min_runtime": "0.3.0", "platforms": ["any"],
+  "interfaces": ["Device", "RoboticArm", "Sensor"], "simulated": false,
+  "capabilities": ["arm.home", "arm.move_joints", "arm.move_to"],
+  "config": {
+    "address": {"type": "string", "required": true, "help": "Name or IP address of the robot's controller"},
+    "model": {"type": "string", "required": true, "enum": ["UR3e", "UR5e", "UR7e", "UR8 Long", "UR10e", "UR12e", "UR15", "UR16e", "UR18", "UR20", "UR30"], "help": "Which robot it is. It is compared with what the robot reports"},
+    "workspace_min": {"type": "vector3", "unit": "m", "frame": "world", "required": true, "help": "Lowest corner of the box in which the tool may move, seen from the base of the robot"},
+    "workspace_max": {"type": "vector3", "unit": "m", "frame": "world", "required": true, "help": "Highest corner of that box. Everything in it has to be free"},
+    "max_speed": {"type": "number", "unit": "m/s", "min": 0.01, "max": 1, "required": true, "help": "Fastest that the elbow, the wrist or the tool may move. 0.25 is the usual limit near people"},
+    "max_joint_speed": {"type": "number", "unit": "rad/s", "min": 0.02, "max": 3, "help": "Fastest that a joint may turn (0.5)"},
+    "calibration": {"type": "string", "help": "Date or number of the last check of mounting, tool centre point and load. Motion is refused without it"},
+    "home": {"type": "numbers", "unit": "rad", "length": 6, "min": -6.28, "max": 6.28, "help": "The six joints at rest (0, -1.5708, -1.5708, -1.5708, 1.5708, 0: the tool in front, pointing down)"},
+    "places": {"type": "string", "help": "Places for the tool in metres: shelf=0.4,-0.2,0.3; bin=0.4,0.2,0.1"},
+    "ports": {"type": "string", "help": "Only if they are redirected: RTDE, programs, dashboard (30004, 30002, 29999)"}
+  }
+}

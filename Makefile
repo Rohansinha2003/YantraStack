@@ -4,7 +4,7 @@ export PATH := $(CURDIR)/.venv/bin:$(PATH)
 export YANTRA_HOME ?= $(CURDIR)/.yantra
 JOBS ?= 4
 
-.PHONY: help setup build dev studio-dev simulate test test-native test-python test-studio test-starter test-ros lint package firmware firmware-tools studio clean
+.PHONY: help setup build dev studio-dev simulate test lint package image test-image benchmark containers firmware firmware-tools studio clean
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -37,12 +37,22 @@ test: ## Run every test that works on this computer
 	scripts/test.sh
 
 lint: ## Check style and types
-	ruff check .
-	mypy sdk/python/yantrastack services/api/yantra_api simulation/mujoco/yantra_sim ai/yantra_ai
-	shellcheck $$(git ls-files -co --exclude-standard '*.sh')
+	scripts/test.sh lint
 
-package: ## Build a release archive in dist/
-	scripts/package.sh
+package: ## Build a release in dist/ (for this computer, or TARGET=linux-arm64, linux-x86_64 or macos-arm64)
+	scripts/package.sh $(TARGET)
+
+image: ## Build a system image in dist/ (TARGET=rpi, amd64 or arm64)
+	scripts/image.sh $(TARGET)
+
+test-image: ## Boot the image from dist/ in virtual machines and try setup, updates, recovery and a power cut
+	$(PY) tests/image/boot.py $(TARGET)
+
+benchmark: ## Measure how fast this computer does the usual things (about a minute)
+	$(PY) tests/benchmark.py
+
+containers: ## Build the container image and test it, with monitoring and a hub (needs Docker)
+	scripts/test.sh containers
 
 firmware-tools: ## Install PlatformIO into .tools
 	scripts/firmware-tools.sh

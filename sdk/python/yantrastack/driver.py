@@ -57,10 +57,10 @@ class Execution:
 
     task: str
     capability: str
-    args: Json
-    basis: str = ""
-    cancelled: threading.Event = field(default_factory=threading.Event)
-    running: threading.Event = field(default_factory=threading.Event)
+    args: Json  # checked against the declared parameters
+    basis: str = ""  # what the plan relied on
+    cancelled: threading.Event = field(default_factory=threading.Event)  # set when it has to stop
+    running: threading.Event = field(default_factory=threading.Event)  # cleared while it is paused
     updates: int = 0  # how many set-points have arrived
     _send: Callable[[str, Json], None] = lambda method, params: None
     _said: tuple[float, str] = (0.0, "")
@@ -78,6 +78,7 @@ class Execution:
         self._send("progress", {"task": self.task, "fraction": fraction, "stage": stage})
 
     def steer(self, set_points: Json, life_s: float) -> None:
+        """Called by the kit when new set-points arrive."""
         self._wanted = (time.monotonic() + life_s, set_points)
         self.updates += 1
 
@@ -92,6 +93,7 @@ class Execution:
             raise Cancelled
 
     def sleep(self, seconds: float) -> None:
+        """Wait, and stop at once when the operation is cancelled."""
         if self.cancelled.wait(seconds):
             raise Cancelled
 
@@ -139,6 +141,7 @@ class Driver:
         return self.descriptor()
 
     def descriptor(self) -> Json:
+        """What the device is: ``manufacturer``, ``model``, versions, ``simulated``, ``frames``, ``units``, ``limits`` and ``calibration``. Every driver needs it."""
         raise NotImplementedError
 
     def connect(self) -> Json | None:
@@ -149,10 +152,12 @@ class Driver:
         """Release the device."""
 
     def discover_capabilities(self) -> list[Json]:
+        """The operations of this device. By default all methods that are marked with :func:`capability`."""
         marked = [getattr(getattr(self, n, None), "__yantra_capability__", None) for n in dir(type(self))]
         return sorted((c for c in marked if c), key=lambda c: c["name"])
 
     def get_status(self) -> Json:
+        """Health and connection. The runtime asks for it all the time, also while an operation runs."""
         return {"health": "ok", "connection": "ok"}
 
     def read_state(self, channels: list[str] | None = None) -> Json:
@@ -160,6 +165,7 @@ class Driver:
         return {"channels": {}}
 
     def query(self, name: str, params: Json) -> Any:
+        """Answer a question about something larger or rarer than the state, such as a picture."""
         raise DriverError("UNKNOWN_QUERY", f"This device has no query called {name}.")
 
     def validate_command(self, capability: str, args: Json) -> Json:
@@ -175,24 +181,30 @@ class Driver:
         raise DriverError("UNSUPPORTED_CAPABILITY", f"This device cannot do {run.capability}.")
 
     def cancel(self, run: Execution) -> None:
+        """Bring an operation to a controlled stop. By default ``run.check()`` and ``run.sleep()`` end it."""
         run.cancelled.set()
 
     def pause(self, run: Execution) -> None:
+        """Hold an operation that can pause. By default this clears ``run.running``."""
         run.running.clear()
 
     def resume(self, run: Execution) -> None:
+        """Let it go on."""
         run.running.set()
 
     def shutdown(self) -> None:
+        """The runtime ends this driver. Leave the device at rest."""
         self.disconnect()
 
     # Available to drivers while they run.
     _notify: Callable[[str, Json], None] = staticmethod(lambda method, params: None)
 
     def emit(self, name: str, data: Any = None, severity: str = "info") -> None:
+        """Report an event, such as a pressed button."""
         self._notify("event", {"name": name, "data": data, "severity": severity})
 
     def report_lost(self, reason: str) -> None:
+        """Say that contact with the device has been lost. The runtime ends what runs on it."""
         self._notify("connection", {"state": "lost", "reason": reason})
 
 
@@ -324,4 +336,5 @@ class Server:
 
 
 def serve(driver: Driver | Callable[[Json], Driver]) -> None:
+    """Run the driver until the runtime ends it. The last line of every driver."""
     Server(driver).run()

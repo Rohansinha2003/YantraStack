@@ -14,12 +14,15 @@ esac
 version="$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)"
 release="dist/yantrastack-$version-$kind.tar.gz"
 [ -f "$release" ] || scripts/package.sh "$kind"
-if [ "$(uname -s)" = Linux ]; then exec sudo os/images/build.sh "$1" "$release" dist; fi
+PATH="$PWD/.venv/bin:$PATH"
+if [ "$(uname -s)" = Linux ]; then
+  sudo os/images/build.sh "$1" "$release" dist
+  exec python3 scripts/release.py checksums
+fi
 mkdir -p .tools/vm/out/images
 cp "$release" .tools/vm/out/images/
-# Programs for PCs run through Rosetta, if macOS has it.
-scripts/vm.sh run bash -c '[ -e /mnt/rosetta/rosetta ] || { sudo mkdir -p /mnt/rosetta && sudo mount -t virtiofs rosetta /mnt/rosetta; } 2>/dev/null
-  [ -e /proc/sys/fs/binfmt_misc/rosetta ] || [ ! -e /mnt/rosetta/rosetta ] || printf %s ":rosetta:M::\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x3e\x00:\xff\xff\xff\xff\xff\xfe\xfe\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff:/mnt/rosetta/rosetta:OCF" | sudo tee /proc/sys/fs/binfmt_misc/register >/dev/null
-  sudo os/images/build.sh "$0" "/mnt/out/images/$1" /mnt/out/images' "$1" "$(basename "$release")"
+[ "$1" = amd64 ] && scripts/vm.sh rosetta
+scripts/vm.sh run sudo os/images/build.sh "$1" "/mnt/out/images/$(basename "$release")" /mnt/out/images
 mv .tools/vm/out/images/"yantrastack-$version-$1".* dist/
 rm -f ".tools/vm/out/images/$(basename "$release")"
+python3 scripts/release.py checksums
