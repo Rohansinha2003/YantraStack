@@ -41,7 +41,8 @@ limit has to commission it again.
 3. It sends one program with one movement. The robot works out the exact target with its own calibrated measurements,
    checks it against its safety settings, and refuses if it would get there in another way than the one that was checked.
 4. The loop that watches the movement also feeds a watchdog in the controller. If this computer, the driver or the network
-   fails, the robot ends the program by itself after a tenth of a second.
+   fails, the robot ends the program by itself after a tenth of a second. The setting `max_silence` changes that, up to
+   half a second: on a busy computer it avoids needless stops, and the arm moves on that much longer when something fails.
 
 | What happens | How the task ends |
 |---|---|

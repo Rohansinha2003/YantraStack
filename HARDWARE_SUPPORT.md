@@ -62,8 +62,8 @@ The firmware reads and identifies. It does not drive motors, servos or other out
 |---|---|---|
 | MacBook Air M2, 8 GB | macOS 27.2 | Everything was developed and tested on it |
 | Virtual machine, ARM64 | Ubuntu 24.04 | All tests, containers, and the system image with setup, updates, recovery and power cuts |
-| PC, x86-64 | Ubuntu 24.04 | A release and an image are built. Neither was ever started |
-| Raspberry Pi 5 and 4 | Ubuntu 24.04 | Never tried |
+| PC, x86-64 | Ubuntu 24.04 | The image was started in an emulated PC, with UEFI and with BIOS, including the first setup. Never on a real one |
+| Raspberry Pi 5 and 4 | Ubuntu 24.04 | An image is built, and its system started in a container. Never on a Raspberry Pi |
 | Mac with an Intel processor, Windows | – | Missing |
 
 A robot's computer needs 2 GB of memory and 8 GB of disk.

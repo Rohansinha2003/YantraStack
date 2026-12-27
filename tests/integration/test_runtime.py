@@ -359,3 +359,19 @@ def test_many_clients_at_once(daemon, runtime):
     [t.start() for t in threads]
     [t.join(30) for t in threads]
     assert not failures
+
+
+@pytest.mark.parametrize("follow", ["events", "states"])
+def test_following_ends_with_an_error_when_the_runtime_is_gone(daemon, runtime, follow):
+    """Whoever watches a machine must not take the silence of a dead runtime for a machine that stands still."""
+    runtime.call("devices.add", device="rig-1", driver="test-rig")
+    y.Robot.connect("rig-1", runtime)
+    with raises("RUNTIME_STOPPED"), (runtime.events() if follow == "events" else runtime.states("rig-1", hz=50)) as messages:
+        if follow == "events":
+            runtime.call("devices.disconnect", device="rig-1")
+        assert next(messages)
+        daemon.kill()
+        for _ in messages:  # what arrived before is still delivered
+            pass
+    with raises("RUNTIME_STOPPED"), runtime.events():
+        pass

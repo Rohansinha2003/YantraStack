@@ -11,7 +11,7 @@ One section for each phase, updated when it ends. Test results are copied from r
 | 5 Simulation | done |
 | 6 ROS 2 | done with ROS 2 Jazzy on macOS |
 | 7 AI | done |
-| 8 Operating system | done for virtual machines with ARM processors; the image for PCs is built and was never started, the one for Raspberry Pi is not built yet |
+| 8 Operating system | done for virtual machines with ARM processors; the image for PCs was started in an emulated PC, the system of the one for Raspberry Pi in a container, and none on a real computer |
 | 9 Production engineering | done, except for what needs GitHub, time or other people: the pipeline never ran there, and there were no load tests |
 | 10 Advanced robotics | fleet done; walking robots done in simulation; drivers for Universal Robots and Unitree tested with stand-ins only |
 
@@ -63,7 +63,7 @@ What is missing in all phases is the same: a physical robot, a physical board, a
 
 **Files.** `sdk/`, `services/api/`, `examples/`, `packages/protocols/`.
 
-**Tests.** `test_apps.py`, `test_cli.py`, `test_api.py`, `test_database.py` (also on a private PostgreSQL 17), `test_grpc.py`, `test_cpp_sdk.py`, `test_updates.py`, and 13 tests of the TypeScript SDK against a running service. All pass.
+**Tests.** `test_apps.py`, `test_cli.py`, `test_api.py`, `test_database.py` (also on a private PostgreSQL 17), `test_grpc.py`, `test_cpp_sdk.py`, `test_updates.py`, and 14 tests of the TypeScript SDK against a running service. All pass.
 
 ## Phase 4: Yantra Studio
 
@@ -85,7 +85,7 @@ What is missing in all phases is the same: a physical robot, a physical board, a
 
 **Files.** `simulation/mujoco/yantra_sim/` (`arm`, `cell`, `planning`, `urdf`; `mobile`, `warehouse`; `legged`, `quadruped`, `humanoid`; `engine`, `base`), `drivers/virtual/`.
 
-**Tests.** 79 tests in `test_simulation.py`, `test_urdf.py` and `test_walking.py`: physics against formulas, leg and arm kinematics against MuJoCo, walking, shoves from every side, falling, faults, and a copy that goes on bit for bit like the original. All pass. One of them found that the humanoid fell when its first step came within 0.05 s after it was set up; it now leans from its resting point.
+**Tests.** 98 tests in `test_simulation.py`, `test_urdf.py` and `test_walking.py`: physics against formulas, leg and arm kinematics against MuJoCo, walking, shoves from every side, falling, faults, and a copy that goes on bit for bit like the original. All pass. One of them found that the humanoid fell when its first step came within 0.05 s after it was set up; it now leans from its resting point.
 
 **Measured in simulation.**
 
@@ -158,13 +158,13 @@ What is missing in all phases is the same: a physical robot, a physical board, a
 - *First setup* from a file on the card or a USB stick, or by answering questions on the screen or a serial line.
 - *Updates* from Studio or the command line. The new release has to answer within two minutes, otherwise the one before comes back together with its data. A power cut at any moment leaves one complete release in use.
 - *When something goes wrong*: a watchdog for the runtime and one for the whole computer, no repeated tasks, a repaired file system, and a recovery menu that opens by itself after three failed starts.
-- *Images* for PCs and for virtual machines with ARM processors, with a signed list of checksums. The script also has a target for Raspberry Pi 5 and 4, which has not been run yet.
+- *Images* for Raspberry Pi 5 and 4, for PCs, and for virtual machines with ARM processors, with a signed list of checksums.
 
-**Files.** `os/`, `scripts/{package,image,vm,cross}.sh`, `scripts/release.py`, `sdk/python/yantrastack/{updates,machine}.py`, `tests/image/boot.py`.
+**Files.** `os/`, `scripts/{package,image,vm,cross}.sh`, `scripts/release.py`, `sdk/python/yantrastack/{updates,machine}.py`, `tests/image/{boot.py,container.sh}`.
 
-**Tests.** `tests/image/boot.py` starts two virtual machines from the finished ARM64 image and does what a person would do: both ways of the first setup, signing in from another computer, applications in their sandbox, a power cut while a robot drives, an update, an update that does not work, two power cuts during updates, going back, recovery and an orderly shutdown. The whole Python suite also runs on Ubuntu 24.04. [TEST_REPORT.md](TEST_REPORT.md) has the results.
+**Tests.** `tests/image/boot.py` starts two virtual machines from the finished ARM64 image and does what a person would do: both ways of the first setup, signing in from another computer, applications in their sandbox, a power cut while a robot drives, an update, an update that does not work, two power cuts during updates, going back, recovery and an orderly shutdown. `tests/image/container.sh` does the first setup with the system of the Raspberry Pi image, in a container and therefore without its kernel. The image for PCs was started in an emulated PC with UEFI and with BIOS, up to the login. The whole Python suite also runs on Ubuntu 24.04. [TEST_REPORT.md](TEST_REPORT.md) has the results.
 
-**Found on the way.** Writing the test for power cuts showed three weak points: a new release was not forced onto the disk before the switch, Studio would have shown "installing" forever after an interrupted update, and an interrupted way back was not repeated completely.
+**Found on the way.** Writing the test for power cuts showed three weak points: a new release was not forced onto the disk before the switch, Studio would have shown "installing" forever after an interrupted update, and an interrupted way back was not repeated completely. The image for the Raspberry Pi could not be built at first, because Ubuntu's image has no folder for its boot partition. The first start of the PC image showed that the password in the setup file could still be read on the stick after it had been erased.
 
 **Limits.** No image was started on a real computer. Updates of Ubuntu packages cannot be undone.
 

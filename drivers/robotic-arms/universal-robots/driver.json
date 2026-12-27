@@ -11,6 +11,7 @@
     "workspace_max": {"type": "vector3", "unit": "m", "frame": "world", "required": true, "help": "Highest corner of that box. Everything in it has to be free"},
     "max_speed": {"type": "number", "unit": "m/s", "min": 0.01, "max": 1, "required": true, "help": "Fastest that the elbow, the wrist or the tool may move. 0.25 is the usual limit near people"},
     "max_joint_speed": {"type": "number", "unit": "rad/s", "min": 0.02, "max": 3, "help": "Fastest that a joint may turn (0.5)"},
+    "max_silence": {"type": "number", "unit": "s", "min": 0.05, "max": 0.5, "help": "How long the robot may hear nothing from this computer during a movement before it stops by itself (0.1). On a busy computer a little more avoids needless stops, and the arm moves on that much longer when something fails"},
     "calibration": {"type": "string", "help": "Date or number of the last check of mounting, tool centre point and load. Motion is refused without it"},
     "home": {"type": "numbers", "unit": "rad", "length": 6, "min": -6.28, "max": 6.28, "help": "The six joints at rest (0, -1.5708, -1.5708, -1.5708, 1.5708, 0: the tool in front, pointing down)"},
     "places": {"type": "string", "help": "Places for the tool in metres: shelf=0.4,-0.2,0.3; bin=0.4,0.2,0.1"},

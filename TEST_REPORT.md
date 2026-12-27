@@ -2,22 +2,28 @@
 
 Version 0.3.0, state of 27 December 2026. All results are copied from runs on one computer: a MacBook Air M2 with 8 GB and macOS 27.2.1, and virtual machines with Ubuntu 24.04 on it. No robot and no board was connected, and nothing here says how the software behaves with them.
 
-Two numbers matter for each row: when it ran, and whether the code changed since. Rows marked "earlier" were complete runs of an earlier state; what changed afterwards was tested by itself, and the complete run on the final state is still to come.
+The runs on macOS were made on the final state of this version. The others were made earlier on the same day, and small things changed after them:
+
+- after Ubuntu, ROS 2 and containers: an explanation when a database cannot be used, a setting of the driver for Universal Robots, how the command line ends when nobody reads its output, and a detail of a page in Studio. The runs on macOS and in the browser cover them;
+- after the complete test of the ARM64 image and the start of the PC image: how the setup file with the password is erased. The first setup was repeated with new images for ARM64 and for the Raspberry Pi. The PC image was not built again;
+- after all images: a program that follows events or states is told when the runtime stops. Before, it waited forever. The runs on macOS cover it.
 
 ## Results
 
 | Part | How it is tested | Result | When |
 |---|---|---|---|
 | Runtime, single parts | `core/tests/core_test.cpp`, 26 cases | passed | 27 December |
-| Everything in Python, macOS | `pytest`, against a real runtime, simulated machines and the firmware behind a virtual serial port | 554 passed, 10 skipped, 1 failed. The test that failed did not declare an argument that applications have to declare since this version. It was corrected and passed afterwards | 27 December |
-| Everything in Python, Ubuntu 24.04 on ARM64 | the same, in a virtual machine | 397 passed, 13 skipped, 3 failed. The three were repaired and passed afterwards | 26 December, earlier |
+| Everything in Python, macOS | `pytest`, against a real runtime, simulated machines and the firmware behind a virtual serial port | 562 passed, 10 skipped | 27 December |
+| Everything in Python, Ubuntu 24.04 on ARM64 | the same, in a virtual machine, also with PostgreSQL 16 | 533 passed, 25 skipped. 15 of those are the tests for Unitree, which passed there in a run of their own | 27 December |
 | Starter | `node --test` and `unittest` | passed | 27 December |
 | SDK for TypeScript | against a running service | 14 passed | 27 December |
 | Studio, single parts | `vitest` | 64 passed | 27 December |
-| Studio, in the browser | 52 tests in Chrome against a running service; every page in three widths, light and dark, examined with axe-core | the 6 for the fleet passed after the latest changes; the others passed before them | 26 December, earlier |
-| ROS 2 Jazzy | 45 tests with running nodes, MoveIt 2 and Nav2 | 43 passed, 2 skipped because one arm is enough for them | earlier |
+| Studio, in the browser | in Chrome against a running service; every page in three widths, light and dark, examined with axe-core | 52 passed | 27 December |
+| ROS 2 Jazzy | 45 tests with running nodes, MoveIt 2 and Nav2 | 43 passed, 2 skipped because one arm is enough for them | 27 December |
 | Containers | built and started on Ubuntu 24.04 with Docker 29, ARM64 | 6 passed | 27 December |
 | System image for ARM64 | two virtual machines, see below | every step passed | 27 December |
+| System image for the Raspberry Pi | its system started in a container, without its kernel and hardware | passed | 27 December |
+| System image for PCs | in a PC imitated by QEMU, with UEFI and with the older BIOS: start, both ways of the first setup, log in | passed after a correction, see below | 27 December |
 | Firmware | compiled for five boards, its code run behind a virtual serial port | passed | 26 December |
 | Code checks | ruff, mypy (strict), shellcheck, actionlint, TypeScript | no findings | 27 December |
 
@@ -33,6 +39,7 @@ Of the 10 skipped tests on macOS, 6 are the ones for containers, which have a ro
 | Firmware that is altered, unsigned, or for another board | Refused before anything is written | `test_a_package_is_checked_before_use` |
 | Hardware or a controller that is not supported | Refused with the reason, the device stays offline | `test_a_bad_driver_cannot_come_online`, `test_controllers_it_does_not_know` |
 | Damaged or hostile messages | Refused, and nobody else notices | `test_hostile_input_does_not_disturb_the_runtime`, `test_wrong_lines_are_refused_with_a_reason` |
+| The runtime stops while somebody watches a machine | The program that watches ends with an error, and does not stay silent | `test_following_ends_with_an_error_…`, `test_watching_a_device_ends_…` |
 | A sensor fails | A warning, no invented value, and the rest goes on | `test_a_sensor_that_fails_…`, `test_the_scanner_fails_and_gps_heights` |
 | An application crashes or uses too much memory | It ends, and so does what it started | `test_a_crashing_application_stops_what_it_started`, `test_crashes_and_memory_limits_are_reported` |
 | The network between computers of a fleet breaks | Each computer goes on alone. Reports arrive later, late commands are never carried out | `test_a_hub_that_was_away_…`, `test_a_command_that_comes_too_late_…` |
@@ -49,24 +56,26 @@ Of the 10 skipped tests on macOS, 6 are the ones for containers, which have a ro
 
 | Step | Time |
 |---|---|
-| First setup by answering questions on the console | 11 s |
+| First setup by answering questions on the console | 12 s |
 | Log in there and use the command line | 11 s |
 | First setup from a file on a USB stick, until Studio answers | 32 s |
-| Nothing failed, and the file with the password is gone. Start of the system 5.6 s, 319 MB of memory in use | 1 s |
+| Nothing failed, and the file with the password is gone. Start of the system 5.4 s, 334 MB of memory in use | 1 s |
 | Another computer finds it by name, checks the certificate, signs in. Only the ports for SSH and Studio are open | 3 s |
 | Applications run in their sandbox and cannot leave it | 15 s |
 | The services may restart the runtime and nothing else | under 1 s |
 | Power cut while a robot drives: the task is not repeated | 10 s |
-| Update from the command line | 12 s |
+| Update from the command line | 13 s |
 | Update that does not work, from Studio: release and data from before are back | 22 s |
 | Back to the release before | 2 s |
-| Two power cuts during updates, one before the change and one after it | 30 s |
-| Recovery menu, with every service that could move something stopped | 16 s |
+| Two power cuts during updates, one before the change and one after it | 31 s |
+| Recovery menu, with every service that could move something stopped | 17 s |
 | Shutdown | 1 s |
 
-The step with the two power cuts failed at first, because the test started the machine again while macOS still held its disk. The test was corrected, and the last three steps were run again on the same disk.
+The step with the name failed at first: the Mac asked for it once and got no answer. The reason was not found. The test now asks for up to 30 seconds. It went on with the same disk, and the name was found at once, and so it was after two more first setups.
 
-The image for PCs is built, and was never started. The image for the Raspberry Pi has not been built yet.
+The image for the Raspberry Pi was not started in this way, because there is no Raspberry Pi here and no program that imitates one well enough. `tests/image/container.sh` looks at the files on its card and starts its system in a container: the first setup from a file, the runtime and Studio were ready after 4 s, no service failed, and the eight simulated machines were there. Its boot loader and its kernel have never run.
+
+The image for PCs was started in a PC that QEMU imitates on the ARM processor: with UEFI and a setup file on a stick, and with the older BIOS and answers on the console. The setups took 95 and 67 s. One check failed at first: the password could still be read on the stick. The file had been emptied before it was overwritten, and the stick then had the zeros in another place. That was corrected, a test for it was added, and the check of the Raspberry Pi image now looks for the password, too. Updates, recovery and the other steps were not run with this image, and no real PC has started it.
 
 ## Measurements
 

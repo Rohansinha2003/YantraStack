@@ -41,7 +41,7 @@ This list says what would have to be true, and what is. *Yes* means that there i
 | Recovery without a network | yes, in virtual machines | `tests/image/boot.py` |
 | Started on the computers it is meant for: Raspberry Pi 5, a PC | **no** | |
 | Monitoring and alerts | yes | The rules have tests. Somebody has to receive the alerts |
-| Migrations of the database are tested in both directions of time | forwards | There is no way back except a backup |
+| Changes of the database's form work forwards and backwards | yes, with small amounts of data | `test_database.py`. Going back to an older release does not use this. It puts back the backup from before |
 
 ## Security
 

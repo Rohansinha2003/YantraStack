@@ -27,7 +27,8 @@ fall, so they stay with the person at the remote control. When the robot is not 
 ## Setting it up
 
 1. Install the maker's library. It needs Cyclone DDS 0.10.2, which comes ready for Python 3.10 on x86_64 Linux and on
-   Macs. On other computers it has to be built first, as the maker's README describes.
+   Macs. On Linux with an ARM processor the script builds it, which takes some minutes and needs git, cmake and a
+   compiler.
 
    ```bash
    drivers/humanoids/unitree/setup.sh

@@ -135,6 +135,32 @@ def test_errors_say_what_to_do(started):
     started.run("config", "set", "runtime.task_retention_days", "30")
 
 
+def test_a_reader_that_stops_early_is_no_error(started):
+    """For example `yantra logs | head -1`. Python notices the closed pipe only when it empties its buffer at the end."""
+    for words in (["--help"], ["devices"], ["devices", "--json"]):
+        cli = subprocess.Popen([sys.executable, "-m", "yantrastack.cli.main", *words], env=started.env, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        cli.stdout.close()
+        assert cli.wait(30) == 0 and cli.stderr.read() == b"", words
+        cli.stderr.close()
+
+
+def test_watching_a_device_ends_when_there_is_nothing_more_to_see(started):
+    """It must not stay silent, as if nothing changed, when the runtime has stopped."""
+    started.run("connect", "uno-1")
+
+    def watch():
+        cli = subprocess.Popen([sys.executable, "-m", "yantrastack.cli.main", "devices", "watch", "uno-1", "--hz", "20"], env=started.env, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        assert json.loads(cli.stdout.readline())["device"] == "uno-1"
+        return cli
+
+    with watch() as cli:
+        cli.stdout.close()  # as head -1 does
+        assert cli.wait(20) == 0 and not cli.stderr.read()
+    with watch() as cli:
+        started.run("stop")
+        assert cli.wait(20) == 3 and "RUNTIME_STOPPED" in cli.stderr.read()
+
+
 def test_logs_report_and_completion(started, tmp_path):
     lines = [json.loads(line) for line in started.run("logs", "--json").stdout.splitlines()]
     assert lines and {"ts", "level", "component", "message"} <= set(lines[0])

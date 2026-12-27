@@ -234,8 +234,9 @@ def cmd_devices(a: Args) -> None:
                 rows = [(ch, name, show.quantity(v)[:110]) for ch, group in state.items() if ch != "poses" and isinstance(group, dict) for name, v in group.items()]
                 show.data(state, show.table(["channel", "name", "value"], rows))
         elif act == "watch":
-            with r.watch(a.device, lambda m: print(json.dumps(m), flush=True), a.hz):
-                signal.pause()
+            with r.states(a.device, a.hz) as states:
+                for state in states:
+                    print(json.dumps(state), flush=True)
         elif act == "commission":
             if not (a.emergency_stop_tested and a.limits_reviewed and a.risk_assessment_done and a.approved_by):
                 raise InvalidArguments("COMMISSIONING_INCOMPLETE", "Commissioning needs --approved-by NAME, --emergency-stop-tested, --limits-reviewed and --risk-assessment-done. Read docs/safety.md first.")
@@ -372,7 +373,7 @@ def cmd_tasks(a: Args) -> None:
             t = r.call("tasks.get", task=a.task)
             show.data(t, "\n".join([f"{t['id']}   {show.state(t['state'])}   {t['capability']} on {t['device']} ({'simulated' if t['simulated'] else 'HARDWARE'}), by {t['owner']}", f"arguments {json.dumps(t['args'])}",
                                     *([f"error     {t['error']['message']} [{t['error']['code']}]"] if t["error"] else []), *([f"result    {json.dumps(t['result'])}"] if t["result"] else []),
-                                    show.table(["at", "state", "reason"], [(show.clock(x["at"]), show.state(x["to_state"]), x["reason"]) for x in t["transitions"]])]))
+                                    show.table(["at", "state", "reason"], [(show.clock(x["at"]), show.state(x["to_state"]), "" if x["reason"] == x["to_state"] else x["reason"]) for x in t["transitions"]])]))
         elif act in ("cancel", "pause", "resume"):
             show.data(r.call(f"tasks.{act}", task=a.task), f"{act.capitalize()} requested for {a.task}.")
         elif act == "run":
@@ -1014,7 +1015,17 @@ def _placeholders(parser: argparse.ArgumentParser) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    argv = sys.argv[1:] if argv is None else argv
+    try:
+        try:
+            return run(sys.argv[1:] if argv is None else argv)
+        finally:
+            sys.stdout.flush()  # a reader that left early, such as head, is noticed only when something is written
+    except BrokenPipeError:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return 0
+
+
+def run(argv: list[str]) -> int:
     parser = build_parser()
     if argv[:1] == ["__complete"]:
         print("\n".join(complete(parser, argv[1:])))
@@ -1044,9 +1055,6 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT["not_running"] if isinstance(exc, ConnectionFailed) else EXIT["failed"]
     except KeyboardInterrupt:
         return 130
-    except BrokenPipeError:
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
-        return 0
 
 
 if __name__ == "__main__":

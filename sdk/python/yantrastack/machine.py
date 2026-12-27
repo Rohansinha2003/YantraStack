@@ -353,6 +353,17 @@ def prepared() -> Iterator[Path | None]:
     yield None
 
 
+def erase(path: Path) -> None:
+    """Overwrite a file that holds a password in the place where it lies, then delete it. Opened in the usual way for
+    writing it would be emptied first, and a memory card or stick would write the zeros to another place."""
+    with path.open("r+b") as f:
+        f.write(b"\0" * path.stat().st_size)
+        f.flush()
+        os.fsync(f.fileno())
+    path.unlink()
+    os.sync()
+
+
 def first_start() -> None:
     """Runs at every start. Does something only until the setup is done, and when the certificate runs out."""
     need_root()
@@ -370,9 +381,7 @@ def first_start() -> None:
                 failed.write_text(f"The setup did not work: {exc}\nCorrect {path.name} and start the computer again.\n")
                 print(f"The setup did not work: {exc}", flush=True)
             else:
-                path.write_bytes(b"\0" * path.stat().st_size)  # it holds a password
-                os.sync()
-                path.unlink()
+                erase(path)
                 failed.unlink(missing_ok=True)
                 return
     while True:

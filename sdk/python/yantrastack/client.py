@@ -58,6 +58,7 @@ class Runtime:
         self._pending: dict[int, Future[Any]] = {}
         self._listeners: dict[int, Listener] = {}
         self._early: dict[int, list[Json]] = {}
+        self._inboxes: list[queue.SimpleQueue[Json | None]] = []
         self._lock = threading.Lock()
         self._closed = False
         if token is None:
@@ -128,10 +129,37 @@ class Runtime:
 
     @contextlib.contextmanager
     def events(self, topic: str = "*") -> Iterator[Iterator[Json]]:
-        """Iterate over events: ``with runtime.events("task.*") as events: for e in events: ...``"""
-        inbox: queue.SimpleQueue[Json] = queue.SimpleQueue()
-        with self.on(topic, inbox.put):
-            yield iter(inbox.get, None)
+        """Iterate over events: ``with runtime.events("task.*") as events: for e in events: ...``
+
+        Raises ``ConnectionFailed`` when the runtime stops, so that nobody waits for events that cannot come."""
+        with self._each(lambda put: self.on(topic, put)) as events:
+            yield events
+
+    @contextlib.contextmanager
+    def states(self, device: str, hz: float = 5) -> Iterator[Iterator[Json]]:
+        """Iterate over the state of a device as it changes, up to ``hz`` times a second. Ends like ``events``."""
+        with self._each(lambda put: self.watch(device, put, hz)) as states:
+            yield states
+
+    @contextlib.contextmanager
+    def _each(self, subscribe: Callable[[Listener], Subscription]) -> Iterator[Iterator[Json]]:
+        inbox: queue.SimpleQueue[Json | None] = queue.SimpleQueue()
+
+        def messages() -> Iterator[Json]:
+            while (message := inbox.get()) is not None:
+                yield message
+            raise ConnectionFailed("RUNTIME_STOPPED", "The runtime stopped.")
+
+        with subscribe(inbox.put):
+            with self._lock:
+                self._inboxes.append(inbox)
+                if self._closed:
+                    inbox.put(None)
+            try:
+                yield messages()
+            finally:
+                with self._lock:
+                    self._inboxes.remove(inbox)
 
     def _listen(self, stream: int, listener: Listener) -> Subscription:
         with self._lock:
@@ -188,6 +216,9 @@ class Runtime:
             except Exception:  # a faulty listener must not stop the others
                 import logging
                 logging.getLogger("yantrastack").exception("An event listener failed")
+        with self._lock:  # the connection has ended
+            for inbox in self._inboxes:
+                inbox.put(None)
 
     @property
     def closed(self) -> bool:

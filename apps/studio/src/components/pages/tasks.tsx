@@ -131,7 +131,7 @@ function Content({ task: t, device, onClose }: { task: Task; device: Device | un
           <li key={x.seq} className="relative grid grid-cols-[1rem_1fr_auto] gap-x-2 pb-3 last:pb-0">
             {i < t.transitions!.length - 1 && <span className="absolute top-3 bottom-0 left-[0.4rem] border-l border-line-strong" aria-hidden />}
             <span className="mt-1.5 ml-0.5 size-2.5 rounded-full border-2 border-surface bg-ink-3 ring-1 ring-line-strong" aria-hidden />
-            <span><span className="font-medium">{STATES[x.to_state as Task["state"]]?.text ?? x.to_state}</span>{x.reason && <span className="block text-xs text-ink-3">{x.reason}</span>}</span>
+            <span><span className="font-medium">{STATES[x.to_state as Task["state"]]?.text ?? x.to_state}</span>{x.reason && x.reason !== x.to_state && <span className="block text-xs text-ink-3">{x.reason}</span>}</span>
             <span className="tabular text-right text-xs text-ink-3"><span className="block">{clock(x.at)}</span>{i > 0 && <span className="block">+{duration((x.at - t.transitions![i - 1]!.at) / 1000)}</span>}</span>
           </li>
         ))}</ol></Block>}

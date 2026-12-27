@@ -132,7 +132,8 @@ A session with yantrad. Safe to use from several threads.
 | `acall(method: str, **params: Any) -> Any` | `call` for asyncio. |
 | `on(topic: str, listener: Listener) -> Subscription` | Call `listener` for every event whose topic matches, for example `task.*`. |
 | `watch(device: str, listener: Listener, hz: float = 5) -> Subscription` | Call `listener` with the device's state, up to `hz` times a second. |
-| `events(topic: str = "*") -> Iterator[Iterator[Json]]` | Iterate over events: `with runtime.events("task.*") as events: for e in events: ...` |
+| `events(topic: str = "*") -> Iterator[Iterator[Json]]` | Iterate over events: `with runtime.events("task.*") as events: for e in events: ...` Raises `ConnectionFailed` when the runtime stops, so that nobody waits for events that cannot come. |
+| `states(device: str, hz: float = 5) -> Iterator[Iterator[Json]]` | Iterate over the state of a device as it changes, up to `hz` times a second. Ends like `events`. |
 | `closed` | Whether the connection has ended. |
 | `close() -> None` | End the session. |
 

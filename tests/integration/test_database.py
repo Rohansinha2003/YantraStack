@@ -4,12 +4,13 @@ import datetime as dt
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 import pytest
 from alembic import command
-from conftest import Daemon
+from conftest import Daemon, raises
 from sqlalchemy import func, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from yantra_api import models as m
@@ -82,6 +83,16 @@ def test_migrations_match_the_models_and_can_be_undone(db):
     assert set(inspect(db.engine).get_table_names()) == {"alembic_version"} and db.revision() is None
     db.upgrade()
     assert db.revision() is not None
+
+
+def test_a_database_that_cannot_be_used_is_explained(monkeypatch):
+    with raises("DATABASE_UNAVAILABLE") as caught:
+        Database("nonsense with a secret")
+    assert "secret" not in str(caught.value)
+    monkeypatch.setitem(sys.modules, "psycopg", None)  # as if it were not installed
+    with raises("DATABASE_UNAVAILABLE") as caught:
+        Database("postgresql+psycopg://somebody:secret@127.0.0.1/none")
+    assert "'.[postgres]'" in str(caught.value) and "secret" not in str(caught.value)
 
 
 def test_every_foreign_key_has_an_index(db):

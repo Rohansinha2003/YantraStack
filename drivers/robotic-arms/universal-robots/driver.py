@@ -2,8 +2,9 @@
 
 Every movement is one small program that this driver sends to the controller. The program first starts a watchdog in
 the controller, and the loop that supervises the movement feeds it. If this program, the computer or the network
-fails, the robot stops by itself within a tenth of a second. The driver never switches the robot on, never releases
-its brakes and never releases a protective stop: a person does that at the control panel.
+fails, the robot stops by itself after a tenth of a second, or after the time that was chosen as max_silence. The driver
+never switches the robot on, never releases its brakes and never releases a protective stop: a person does that at the
+control panel.
 
 Written after the maker's documentation. It has never been tried on a robot.
 """
@@ -96,6 +97,7 @@ class UniversalRobot(Driver):
         if any(a >= b for a, b in zip(self.low, self.high, strict=True)):
             raise DriverError("INVALID_CONFIG", "workspace_min has to lie below workspace_max in every direction.")
         self.speed, self.joint_speed = float(c["max_speed"]["value"]), float(c["max_joint_speed"]["value"]) if "max_joint_speed" in c else 0.5
+        self.silence = float(c["max_silence"]["value"]) if "max_silence" in c else 0.1
         self.home = [float(v) for v in c["home"]["value"]] if "home" in c else list(HOME)
         self.places = read_places(c.get("places", ""))
         try:
@@ -105,7 +107,7 @@ class UniversalRobot(Driver):
             raise DriverError("INVALID_CONFIG", "ports takes three numbers: RTDE, programs, dashboard.") from None
         calibrated = c.get("calibration", "").strip()
         # Whoever changes a limit or points the driver at another robot has to commission it again
-        settings = hashlib.sha256(repr([c["address"], c["model"], self.low, self.high, self.speed, self.joint_speed, self.home]).encode()).hexdigest()[:8]
+        settings = hashlib.sha256(repr([c["address"], c["model"], self.low, self.high, self.speed, self.joint_speed, self.silence, self.home]).encode()).hexdigest()[:8]
         return {
             "manufacturer": "Universal Robots", "model": c["model"], "hardware_revision": "not reported", "firmware_version": "not reported", "protocol": "RTDE 2 and URScript", "simulated": False,
             "frames": ["world", "tool"], "units": {"length": "m", "angle": "rad"},
@@ -335,7 +337,7 @@ class UniversalRobot(Driver):
         """The movement as the controller carries it out. The robot works out with its own calibrated measurements how to reach
         the target, checks it against its safety settings, and refuses if that differs from what was looked at here."""
         n, near = self.number, "[" + ", ".join(map(number, path.goal)) + "]"
-        lines = [f"def yantra_{n}():", f'  rtde_set_watchdog("{FEEDING}", 10, "stop")', f"  near = {near}", "  goal = near", "  good = True"]
+        lines = [f"def yantra_{n}():", f'  rtde_set_watchdog("{FEEDING}", {number(1 / self.silence)}, "stop")', f"  near = {near}", "  goal = near", "  good = True"]
         if path.target:
             target = "p[" + ", ".join(map(number, path.target)) + "]"
             lines += [f"  good = get_inverse_kin_has_solution({target}, near)", "  if good:", f"    goal = get_inverse_kin({target}, near)", "    i = 0", "    while i < 6:",
@@ -447,7 +449,7 @@ class UniversalRobot(Driver):
                 started = started or s[STARTED] == n
                 if started and s["runtime_state"] in STOPPED and s[ARRIVED] != n:
                     self.halt()
-                    raise TaskFailed("PROGRAM_STOPPED", "The movement ended early: somebody stopped it at the control panel, or the robot heard nothing from this computer for a tenth of a second.")
+                    raise TaskFailed("PROGRAM_STOPPED", f"The movement ended early: somebody stopped it at the control panel, or the robot heard nothing from this computer for {self.silence:g} s.")
                 if not started and time.monotonic() - sent > 3:
                     self.halt()
                     raise TaskFailed("NOT_STARTED", "The robot did not start the movement. Its control panel says why.")

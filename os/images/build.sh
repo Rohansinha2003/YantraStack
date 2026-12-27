@@ -40,12 +40,14 @@ clean() {
 }
 trap clean EXIT
 step() { printf '%s  %s\n' "$(date +%H:%M:%S)" "$*"; }
+quietly() { "$@" >"$work/log" 2>&1 || { tail -20 "$work/log" >&2; return 1; }; } # says something only if it fails
 
 step "1/6 Ubuntu"
 sum="$(awk -v f="*$base" '$2 == f {print $1}' os/images/base.sums)"
 if ! echo "$sum  $cache/$base" | sha256sum --check --status 2>/dev/null; then
-  curl -fsSL -o "$cache/$base" "$from/$base"
-  echo "$sum  $cache/$base" | sha256sum --check
+  curl -fsSL --retry 5 --continue-at - -o "$cache/$base.part" "$from/$base" # goes on where an interrupted one ended
+  echo "$sum  $cache/$base.part" | sha256sum --check || { rm -f "${cache:?}/$base.part"; exit 1; }
+  mv "$cache/$base.part" "$cache/$base"
 fi
 image="$work/$name.img"
 case "$base" in
@@ -76,6 +78,7 @@ fi
 mount "${loop}p$main" "$root"
 if [ "$target" = rpi ]; then
   boot=/boot/firmware
+  mkdir -p "$root$boot" # Ubuntu makes it at the first start
   mount "${loop}p1" "$root$boot"
 else
   boot=/boot/efi
@@ -96,21 +99,23 @@ chmod +x "$root/usr/sbin/policy-rc.d"
 inside() { chroot "$root" env -i NEEDRESTART_SUSPEND=1 PATH=/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 HOME=/root DEBIAN_FRONTEND=noninteractive "$@"; }
 
 step "3/6 Packages"
-inside apt-get update -q >/dev/null
+quietly inside apt-get update -q
 # The first setup belongs to YantraStack, which needs no cloud, and services that a robot does not need only slow the start.
-inside apt-get purge -qy --auto-remove cloud-init snapd multipath-tools open-iscsi landscape-common pollinate motd-news-config >/dev/null 2>&1
+quietly inside apt-get purge -qy --auto-remove cloud-init snapd multipath-tools open-iscsi landscape-common pollinate motd-news-config
 if [ "$target" = amd64 ]; then # the kernel of cloud images has no drivers for real computers
-  inside apt-get install -qy --no-install-recommends linux-image-generic grub-efi-amd64-signed shim-signed >/dev/null
-  # The kernel of the cloud image goes away. With both, the one without drivers might start.
+  quietly inside apt-get install -qy --no-install-recommends linux-image-generic grub-efi-amd64-signed shim-signed
+  # The kernel of the cloud image goes away. With both, the one without drivers might start. Ubuntu refuses to remove the
+  # kernel that runs at the moment, and takes the one of the building computer for it if the version is the same.
+  echo 'linux-base linux-base/removing-running-kernel boolean false' | inside debconf-set-selections
   # shellcheck disable=SC2016  # dpkg fills in these names
   kernel="$(inside dpkg-query -W -f '${Depends}' linux-image-generic | grep -oE 'linux-image-[0-9.]+-[0-9]+' | head -1)"
   # shellcheck disable=SC2016
   others="$(inside dpkg-query -W -f '${Package}\n' | awk -v keep="${kernel#linux-image-}" '/^linux-(image|modules|modules-extra|headers|tools)-[0-9]|^linux-.*virtual/ && !index($0, keep)' | tr '\n' ' ')"
   # shellcheck disable=SC2086  # several names
-  if [ -n "$others" ]; then inside apt-get purge -qy --auto-remove $others >/dev/null 2>&1; fi
+  if [ -n "$others" ]; then quietly inside apt-get purge -qy --auto-remove $others; fi
   [ "$(find "$root/boot" -maxdepth 1 -name 'vmlinuz-*' | wc -l)" = 1 ] || { echo "The image should have one kernel: $(ls "$root/boot")" >&2; exit 1; }
 fi
-inside apt-get install -qy --no-install-recommends wpasupplicant iw rfkill usbutils i2c-tools >/dev/null
+quietly inside apt-get install -qy --no-install-recommends wpasupplicant iw rfkill usbutils i2c-tools
 
 step "4/6 YantraStack $version"
 mkdir "$root/root/release"
@@ -141,14 +146,15 @@ cp os/installation/yantra-setup.example.json os/installation/README.txt "$root$b
 alone="panic=10 fsck.repair=yes"
 if [ "$target" = rpi ]; then
   sed -i "1s/ *\$/ $alone/" "$root$boot/cmdline.txt"
+  rm -f "$root$boot"/{user-data,meta-data,network-config} # for cloud-init, which is gone
 else
   rm -f "$root"/etc/default/grub.d/50-cloudimg-settings.cfg "$root"/etc/default/grub.d/40-force-partuuid.cfg
   sed -i -e 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=3/' -e 's/^GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=menu/' \
     -e 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT=""/' -e "s/^GRUB_CMDLINE_LINUX=.*/GRUB_CMDLINE_LINUX=\"console=ttyS0 console=hvc0 console=tty1 $alone\"/" "$root/etc/default/grub"
   printf 'GRUB_DISABLE_OS_PROBER=true\nGRUB_RECORDFAIL_TIMEOUT=3\n' >>"$root/etc/default/grub"
   install -m 755 os/images/grub-recovery "$root/etc/grub.d/42_yantrastack"
-  inside update-grub >/dev/null 2>&1
-  if [ "$target" = amd64 ]; then inside grub-install --target=i386-pc "$loop" >/dev/null 2>&1; fi # for PCs without UEFI
+  quietly inside update-grub
+  if [ "$target" = amd64 ]; then quietly inside grub-install --target=i386-pc "$loop"; fi # for PCs without UEFI
 fi
 # shellcheck disable=SC2016  # dpkg fills in these names
 inside dpkg-query -W -f '${Package} ${Version}\n' >"$work/$name.packages.txt"

@@ -31,7 +31,9 @@ Installed applications need a sandbox, and Docker forbids building one inside a 
 
 ```bash
 export COMPOSE_FILE=infrastructure/docker/compose.yaml:infrastructure/docker/applications.yaml
-sudo apparmor_parser --replace infrastructure/docker/yantrastack-container.apparmor   # on Ubuntu 23.10 and newer
+# On Ubuntu 23.10 and newer, AppArmor has to allow it too. In this folder the profile is loaded at every start:
+sudo install -m 644 infrastructure/docker/yantrastack-container.apparmor /etc/apparmor.d/yantrastack-container
+sudo apparmor_parser --replace /etc/apparmor.d/yantrastack-container
 export YANTRA_APPARMOR=yantrastack-container
 docker compose up --detach
 ```

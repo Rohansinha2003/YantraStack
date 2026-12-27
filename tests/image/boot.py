@@ -3,9 +3,12 @@ and by answering the questions, work from another computer, updates, an update t
 
     python tests/image/boot.py [arm64|amd64] [--only setup,wizard] [--keep]
     python tests/image/boot.py --only setup --from update      go on with the disk that --keep left, at one of the steps
+    python tests/image/boot.py amd64 --until nothing_failed    only the steps up to this one, for slow emulation
 
 It needs the image and the release from dist/, and the private key that signed the release (YANTRA_RELEASE_KEY). On a Mac
-with Apple silicon it uses the program of scripts/vm.sh, elsewhere QEMU. It writes only files, never a disk.
+with Apple silicon it uses the program of scripts/vm.sh, elsewhere QEMU, with KVM if there is any. Without it a PC on an
+ARM computer is imitated instruction by instruction, and gets ten times as long for everything. It writes only files,
+never a disk.
 """
 
 from __future__ import annotations
@@ -36,6 +39,7 @@ from yantrastack import __version__, updates  # noqa: E402
 
 ON_MAC = sys.platform == "darwin"
 WORK = ROOT / ".tools/vm/test"
+MEMORY = os.environ.get("YANTRA_TEST_MEMORY", "2048")  # MB, for QEMU
 NAME, USER, PASSWORD = "robot-7", "asha", "correct horse battery"
 Json = dict[str, Any]
 
@@ -60,6 +64,7 @@ class Box:
         self.results: list[Json] = []
         self.console, self.lock = "", threading.Lock()
         self.cert = self.jar = self.address = ""
+        self.patience = 1  # how many times longer than usual to wait
 
     # --- Power ---
 
@@ -72,11 +77,14 @@ class Box:
         else:
             machine = {"amd64": "x86_64", "arm64": "aarch64"}[self.target]
             native = os.uname().machine == machine and os.access("/dev/kvm", os.W_OK)
+            self.patience = 1 if native else 10
             forward = ",".join(f"hostfwd=tcp:127.0.0.1:{self.at(port)[1]}-:{port}" for port in (22, 443))
-            argv = [f"qemu-system-{machine}", "-m", "2048", "-smp", "4", "-nographic", "-netdev", f"user,id=n,{forward}", "-device", "virtio-net-pci,netdev=n",
-                    *(["-enable-kvm", "-cpu", "host"] if native else ["-cpu", "max", "-accel", "tcg,thread=multi"])]
+            argv = [f"qemu-system-{machine}", "-m", MEMORY, "-smp", "4", "-nographic", "-netdev", f"user,id=n,{forward}", "-device", "virtio-net-pci,netdev=n",
+                    *(["-enable-kvm", "-cpu", "host"] if native else ["-cpu", "max", "-accel", "tcg"])]
             if self.target == "arm64":
                 argv += ["-machine", "virt", "-bios", "/usr/share/qemu-efi-aarch64/QEMU_EFI.fd"]
+            elif self.label == "setup":  # PCs start in two ways, and each of the two machines tries one: UEFI here, BIOS there
+                argv += ["-bios", "/usr/share/ovmf/OVMF.fd"]
             for disk in disks:
                 argv += ["-drive", f"file={disk},format=raw,if=virtio,cache=writeback"]
         self.console = ""
@@ -108,13 +116,13 @@ class Box:
         """The way a person does it."""
         self.root("systemctl poweroff", check=False)
         assert self.process
-        self.process.wait(90)
+        self.process.wait(90 * self.patience)
 
     # --- Console ---
 
     def wait_for(self, text: str, seconds: float = 180) -> None:
         """Wait for something on the console, and forget what came before it."""
-        until = time.monotonic() + seconds
+        until = time.monotonic() + seconds * self.patience
         while time.monotonic() < until:
             with self.lock:
                 if (at := self.console.find(text)) >= 0:
@@ -149,7 +157,7 @@ class Box:
     def ssh(self, command: str, *, given: str | None = None, check: bool = True, seconds: float = 120, options: tuple[str, ...] = ()) -> str:
         host, port = self.at(22)
         done = subprocess.run(["ssh", "-q", "-i", str(WORK / "key"), "-p", str(port), "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
-                               "-o", "ConnectTimeout=5", "-o", "BatchMode=yes", *options, f"{USER}@{host}", command], input=given, capture_output=True, text=True, timeout=seconds)
+                               "-o", f"ConnectTimeout={5 * self.patience}", "-o", "BatchMode=yes", *options, f"{USER}@{host}", command], input=given, capture_output=True, text=True, timeout=seconds * self.patience)
         if check and done.returncode:
             raise Failed(f"{command!r} ended with {done.returncode}: {(done.stderr + done.stdout).strip()[-600:]}")
         return done.stdout.strip()
@@ -160,10 +168,10 @@ class Box:
     def copy_in(self, path: Path) -> None:
         host, port = self.at(22)
         subprocess.run(["scp", "-q", "-i", str(WORK / "key"), "-P", str(port), "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", str(path), f"{USER}@{host}:"],
-                       check=True, timeout=120)
+                       check=True, timeout=120 * self.patience)
 
     def wait_until(self, test: Callable[[], Any], what: str, seconds: float = 180) -> Any:
-        until, why = time.monotonic() + seconds, ""
+        until, why = time.monotonic() + seconds * self.patience, ""
         while time.monotonic() < until:
             try:
                 if found := test():
@@ -179,8 +187,8 @@ class Box:
         if fresh or not self.cert:
             self.cert = self.ssh("cat /etc/yantrastack/tls.crt")
         context = ssl.create_default_context(cadata=self.cert)
-        plain = socket.create_connection(self.at(443), timeout=60)
-        connection = http.client.HTTPSConnection(name, timeout=60)
+        plain = socket.create_connection(self.at(443), timeout=60 * self.patience)
+        connection = http.client.HTTPSConnection(name, timeout=60 * self.patience)
         connection.sock = context.wrap_socket(plain, server_hostname=name)
         data = raw if raw is not None else json.dumps(body).encode() if body is not None else None
         headers = {"Host": name, "Origin": f"https://{name}", "Content-Type": "application/octet-stream" if raw is not None else "application/json", **({"Cookie": self.jar} if self.jar else {})}
@@ -304,7 +312,9 @@ def nothing_failed(box: Box, releases: dict[str, Path], facts: Json) -> None:
 def another_computer(box: Box, releases: dict[str, Path], facts: Json) -> None:
     """Another computer finds it by its name, checks the certificate and signs in"""
     if ON_MAC:
-        expect(socket.gethostbyname(f"{NAME}.local") == box.at(22)[0], "The name leads somewhere else")
+        began, address = time.monotonic(), box.at(22)[0]
+        box.wait_until(lambda: socket.gethostbyname(f"{NAME}.local") == address, f"computer named {NAME}.local at {address}", 30)
+        facts["name"] = f"found after {time.monotonic() - began:.1f} s"
     box.sign_in()
     devices = box.http("GET", "/api/v1/devices")
     devices = devices["items"] if isinstance(devices, dict) else devices
@@ -476,7 +486,7 @@ def console_login(box: Box, releases: dict[str, Path], facts: Json) -> None:
     box.wait_for("password", 20)
     box.type(PASSWORD)
     assert box.process
-    box.process.wait(90)
+    box.process.wait(90 * box.patience)
 
 
 Step = Callable[[Box, dict[str, Path], Json], None]
@@ -489,7 +499,11 @@ def main() -> int:
     parser.add_argument("--only", default=",".join(FLOWS))
     parser.add_argument("--keep", action="store_true", help="keep the disks afterwards")
     parser.add_argument("--from", dest="begin", default="", help="the step to go on with, after --keep")
+    parser.add_argument("--until", default="", help="the last step")
     a = parser.parse_args()
+    if ON_MAC and a.target != "arm64":
+        print("On a Mac this starts only the image for ARM processors. Test the one for PCs on Linux, with QEMU.", file=sys.stderr)
+        return 2
     key = os.environ.get("YANTRA_RELEASE_KEY", "")
     image, archive = ROOT / f"dist/yantrastack-{__version__}-{a.target}.img.xz", ROOT / f"dist/yantrastack-{__version__}-linux-{'arm64' if a.target == 'arm64' else 'x86_64'}.tar.gz"
     if not image.exists() or not archive.exists() or not key:
@@ -523,6 +537,8 @@ def main() -> int:
                 box.sign_in()
             for step in steps:
                 box.do(step, releases)
+                if step.__name__ == a.until:
+                    break
         except Exception as exc:
             failed.append(f"{box.label}: {type(exc).__name__}")
             if not box.results or box.results[-1]["ok"]:

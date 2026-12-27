@@ -9,8 +9,8 @@ Nothing on this page makes a robot move. Physical motion is off until a person a
 | Target | For | State |
 |---|---|---|
 | `arm64` image | Virtual machines with UEFI on ARM processors | Started and tested automatically, see [Test an image](#test-an-image) |
-| `amd64` image | PCs with UEFI or BIOS, virtual machines | See the [test report](../TEST_REPORT.md) for what was tested |
-| `rpi` image | Raspberry Pi 5 and 4, 64 bit | Not built yet, and no Raspberry Pi was available to try it |
+| `amd64` image | PCs with UEFI or BIOS, virtual machines | Started in an emulated PC, with UEFI and with BIOS, and with both ways of the first setup. Never on a real PC |
+| `rpi` image | Raspberry Pi 5 and 4, 64 bit | Its system was started in a container, with the first setup and Studio. No Raspberry Pi was available, so its boot loader, kernel and hardware were never tried |
 | Release archive | Ubuntu 24.04 on ARM64 or x86-64 | The same files as in the images |
 
 A computer needs 2 GB of memory and 8 GB of disk. The idle system uses about 0.3 GB of memory.
@@ -51,12 +51,12 @@ A computer needs 2 GB of memory and 8 GB of disk. The idle system uses about 0.3
 | `reachable` | `false` keeps Studio on this computer only |
 | `virtual_devices` | Adds the simulated robots and boards |
 
-The file holds a password, so it is overwritten and deleted after use. If something in it is wrong, nothing is changed, and the reason is written next to it in `yantra-setup-error.txt`.
+The file holds a password, so it is overwritten and deleted after use. The chips of a card or stick can keep an older copy that normal programs cannot reach, so choose a password that you use nowhere else. If something in it is wrong, nothing is changed, and the reason is written next to it in `yantra-setup-error.txt`.
 
 ## Install on an existing Ubuntu 24.04
 
 ```bash
-mkdir yantrastack && tar xzf yantrastack-0.3.0-linux-arm64.tar.gz -C yantrastack
+mkdir yantrastack && tar xzf yantrastack-*-linux-arm64.tar.gz -C yantrastack
 sudo yantrastack/install.sh
 ```
 
@@ -169,7 +169,16 @@ Every Python package is locked with its hash in [os/images/locks](../os/images/l
 make test-image TARGET=arm64
 ```
 
-This starts two virtual machines from the image in `dist/` and does what a person would do: the first setup from a file and by answering the questions, signing in from another computer, running applications in their sandbox, a power cut while a simulated robot drives, an update, an update that does not work, going back, and recovery. The result is in `build/test-results`.
+This starts two virtual machines from the image in `dist/` and does what a person would do: the first setup from a file and by answering the questions, signing in from another computer, running applications in their sandbox, a power cut while a simulated robot drives, an update, an update that does not work, going back, and recovery. The result is in `build/test-results`. On Linux it needs `qemu-system-x86` and `ovmf`, or `qemu-system-arm` and `qemu-efi-aarch64`, and in both cases `dosfstools` and `mtools`. Of the two PCs, one starts with UEFI and the other one with the older BIOS.
+
+For an image whose computer is not at hand, such as the one for the Raspberry Pi, there is a smaller test:
+
+```bash
+sudo apt install systemd-container xz-utils jq
+sudo tests/image/container.sh dist/yantrastack-*-rpi.img.xz
+```
+
+It looks at the files on the card, starts the system of the image in a container, does the first setup from a file, and checks that the runtime and Studio answer and that no service failed. It needs Linux with a processor of the same kind; on a Mac with Apple silicon, `scripts/vm.sh run sudo tests/image/container.sh /mnt/src/dist/NAME` uses the small Ubuntu machine. The boot loader, the kernel and all hardware are left out, so it does not replace a start on the real computer.
 
 ## Limits
 

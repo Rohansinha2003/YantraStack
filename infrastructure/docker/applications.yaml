@@ -7,8 +7,9 @@
 #
 #   export COMPOSE_FILE=infrastructure/docker/compose.yaml:infrastructure/docker/applications.yaml
 #
-# On Ubuntu 23.10 and newer, AppArmor has to allow it as well. Load the profile once, and name it:
-#   sudo apparmor_parser --replace infrastructure/docker/yantrastack-container.apparmor
+# On Ubuntu 23.10 and newer, AppArmor has to allow it as well. Install the profile, load it, and name it:
+#   sudo install -m 644 infrastructure/docker/yantrastack-container.apparmor /etc/apparmor.d/yantrastack-container
+#   sudo apparmor_parser --replace /etc/apparmor.d/yantrastack-container
 #   export YANTRA_APPARMOR=yantrastack-container
 services:
   yantra:

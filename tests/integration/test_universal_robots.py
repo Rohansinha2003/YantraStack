@@ -24,7 +24,7 @@ def m(v, unit="m", **more):
 
 def settings(robot, **more):
     return {"address": "127.0.0.1", "ports": ",".join(map(str, robot.ports)), "model": "UR5e", "workspace_min": m([-0.8, -0.8, 0.02], frame="world"), "workspace_max": m([0.8, 0.8, 1.2], frame="world"),
-            "max_speed": m(1.0, "m/s"), "max_joint_speed": m(3.0, "rad/s"), "calibration": "2026-12-01", "places": "tray=0.45,-0.25,0.15; shelf=0.35,0.35,0.4", **more}
+            "max_speed": m(1.0, "m/s"), "max_joint_speed": m(3.0, "rad/s"), "max_silence": m(0.5, "s"), "calibration": "2026-12-01", "places": "tray=0.45,-0.25,0.15; shelf=0.35,0.35,0.4", **more}
 
 
 @pytest.fixture
@@ -107,7 +107,7 @@ def test_it_goes_where_it_is_told_and_no_faster_than_allowed(robot, runtime):
     assert 0.3 < robot.top_speed < 0.41, robot.top_speed
     assert time.monotonic() - began < plan.data["duration_s"] + 1.5
     program = robot.programs[-1]
-    assert 'rtde_set_watchdog("input_int_register_24", 10, "stop")' in program and "get_inverse_kin(p[" in program and not robot.stops
+    assert 'rtde_set_watchdog("input_int_register_24", 2.000000, "stop")' in program and "get_inverse_kin(p[" in program and not robot.stops
 
 
 def test_joints_home_and_turning(robot, arm):
@@ -195,7 +195,7 @@ def test_a_protective_stop_is_a_fault_and_nothing_goes_on_by_itself(robot, runti
 
 
 def test_the_robot_stops_by_itself_when_the_driver_dies(robot, runtime):
-    _, task = slow(runtime, robot)
+    _, task = slow(runtime, robot, max_silence=m(0.2, "s"))
     drivers = subprocess.run(["pgrep", "-f", str(FOLDER / "driver.py")], capture_output=True, text=True, check=True).stdout.split()
     mine = [p for p in drivers if f"{os.getpid()}" in _parents(int(p))]
     began = time.monotonic()
@@ -216,7 +216,7 @@ def _parents(pid: int) -> list[str]:
 
 
 def test_a_cut_network_cable(robot, runtime):
-    _, task = slow(runtime, robot)
+    _, task = slow(runtime, robot, max_silence=m(0.2, "s"))
     robot.cut()
     done = task.wait(5)
     assert done.state == "faulted" and done.error["code"] == "CONNECTION_LOST"

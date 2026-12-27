@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import shutil
 import tempfile
-import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -74,13 +73,6 @@ def install(home: Path, runtime: Runtime, name: str, version: str | None) -> Jso
         with tempfile.TemporaryDirectory(dir=home) as tmp:
             return packaging.install(packaging.build(path, Path(tmp) / "package.yapp", packaging.load_key("developer", home)), runtime, home)
     return packaging.install(path, runtime, home)
-
-
-def readme(path: Path) -> str:
-    if path.is_dir():
-        return (path / "README.md").read_text() if (path / "README.md").exists() else ""
-    with zipfile.ZipFile(path) as z:
-        return z.read("README.md").decode() if "README.md" in z.namelist() else ""
 
 
 def write_console_app(home: Path, user: str, code: str, permissions: list[str]) -> tuple[Json, Path]:

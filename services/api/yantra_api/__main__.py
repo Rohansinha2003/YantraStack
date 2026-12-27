@@ -13,6 +13,7 @@ from pathlib import Path
 
 import uvicorn
 from yantrastack.client import home_dir
+from yantrastack.errors import YantraError
 
 from .app import Settings, create_app
 from .fleet import own_certificate
@@ -54,7 +55,10 @@ def main() -> None:
     settings = Settings(home, origins=set(filter(None, os.environ.get("YANTRA_DEV_ORIGIN", "").split(","))), certificate=a.tls_cert)
     settings.any_address = a.host in ("0.0.0.0", "::")  # noqa: S104 - refused above without encryption
     settings.hosts |= set(a.allow_host) | (set() if settings.any_address else {a.host})
-    app = create_app(settings)
+    try:
+        app = create_app(settings)
+    except YantraError as exc:
+        sys.exit(str(exc))
     tracing = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
     if tracing:
         from .tracing import install

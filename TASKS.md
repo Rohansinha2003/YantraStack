@@ -53,8 +53,8 @@ What is done and what is next. [PROGRESS.md](PROGRESS.md) records each phase wit
 - [x] Signed updates with rollback
 - [x] Services, first setup, recovery menu, protection against starts that fail
 - [x] Image for virtual machines with ARM processors, started and tested automatically
-- [~] Image for PCs: built, not started
-- [ ] Image for Raspberry Pi 5 and 4: the script has a target for it, not built yet
+- [~] Image for PCs: started in an emulated PC with UEFI and BIOS, never on a real one
+- [~] Image for Raspberry Pi 5 and 4: built, its system tested in a container, never started on a Raspberry Pi
 
 ## 9 Production engineering
 - [x] Containers, monitoring with alerts, a hub with TLS and PostgreSQL

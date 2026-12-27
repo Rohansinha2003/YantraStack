@@ -13,7 +13,9 @@ from alembic import command
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from sqlalchemy import CursorResult, Engine, create_engine, delete, event, select, text
+from sqlalchemy.exc import ArgumentError
 from sqlalchemy.orm import Session, sessionmaker
+from yantrastack.errors import YantraError
 
 from .models import (
     AuditLog,
@@ -36,12 +38,21 @@ def default_url(home: Path) -> str:
     return os.environ.get("YANTRA_DATABASE_URL") or f"sqlite:///{home / 'central.db'}"
 
 
+class DatabaseError(YantraError):
+    """The chosen database cannot be used here."""
+
+
 class Database:
     def __init__(self, url: str) -> None:
         self.url = url
         sqlite = url.startswith("sqlite")
         options: dict[str, Any] = {"connect_args": {"timeout": 10}} if sqlite else {"pool_pre_ping": True, "pool_size": 5, "max_overflow": 5, "connect_args": {"connect_timeout": 5}}
-        self.engine: Engine = create_engine(url, **options)
+        try:
+            self.engine: Engine = create_engine(url, **options)
+        except ModuleNotFoundError as exc:
+            raise DatabaseError("DATABASE_UNAVAILABLE", f"This installation cannot use that database, because the Python package {exc.name} is missing. In a source checkout: uv pip install -e '.[postgres]'") from None
+        except ArgumentError:  # its text may repeat the address, and with it the password
+            raise DatabaseError("DATABASE_UNAVAILABLE", "YANTRA_DATABASE_URL is not the address of a database. It looks like postgresql+psycopg://user:password@host/name") from None
         if sqlite:
             event.listen(self.engine, "connect", _sqlite_settings)
         self._sessions = sessionmaker(self.engine, expire_on_commit=False)

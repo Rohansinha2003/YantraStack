@@ -50,11 +50,15 @@ jobs:
           sudo chown -R "$USER" dist
       - name: Raspberry Pi image
         if: matrix.target == 'linux-arm64'
-        run: scripts/image.sh rpi && sudo chown -R "$USER" dist
+        run: |
+          scripts/image.sh rpi
+          sudo chown -R "$USER" dist
+          sudo apt-get install -qy --no-install-recommends systemd-container jq
+          sudo tests/image/container.sh dist/yantrastack-*-rpi.img.xz
       - name: Start the image in a virtual machine
         if: matrix.image == 'amd64' && env.YANTRA_RELEASE_KEY != ''
         run: |
-          sudo apt-get install -qy --no-install-recommends qemu-system-x86
+          sudo apt-get install -qy --no-install-recommends qemu-system-x86 ovmf dosfstools mtools
           sudo chmod o+rw /dev/kvm
           .venv/bin/python tests/image/boot.py ${{ matrix.image }}
       - name: Take the key away

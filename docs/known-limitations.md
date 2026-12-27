@@ -8,7 +8,7 @@ These parts are written and tested as far as that is possible without the real t
 
 - **Any physical robot.** The drivers for Universal Robots, Unitree and ROS 2 robots have only met programs that imitate them.
 - **Any physical board.** The firmware compiles for five boards. None of them ever ran it.
-- **A Raspberry Pi, a Jetson, a PC.** YantraStack ran on one Mac and in virtual machines with ARM processors.
+- **A Raspberry Pi, a Jetson, a PC.** YantraStack ran on one Mac, in virtual machines with ARM processors, and for some minutes in an emulated PC.
 - **A real camera.** Every picture came from the simulation, which has even light and no noise.
 - **Claude and local language models.** There were no credentials here. The code that calls them was tested against stand-ins, so nothing is known about how well they understand requests.
 - **The pipeline on GitHub.** The workflows were checked with a tool, and never ran.

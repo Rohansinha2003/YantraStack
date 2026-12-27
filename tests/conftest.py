@@ -128,7 +128,7 @@ def armed(runtime: y.Runtime, rig: y.Robot) -> y.Robot:
 
 
 @contextlib.contextmanager
-def raises(code: str) -> Iterator[None]:
+def raises(code: str) -> Iterator[pytest.ExceptionInfo[y.YantraError]]:
     with pytest.raises(y.YantraError) as caught:
-        yield
+        yield caught
     assert caught.value.code == code, caught.value
