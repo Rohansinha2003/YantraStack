@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import Any, Literal
+from collections.abc import Callable
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 Json = dict[str, Any]
 Role = Literal["viewer", "operator", "admin"]
@@ -182,6 +183,30 @@ class Benchmark(Strict):
     version: str = ""
     device: Literal["cpu", "gpu"] = "cpu"
     runs: int = Field(200, ge=20, le=2000)
+
+
+Allow = Literal["watch", "stop", "operate"]
+
+
+class JoinFleet(Strict):
+    """Sent by a computer that wants to be part of this fleet."""
+
+    code: str = Field(max_length=20, description="Shown once, in Studio under Fleet or by `yantra fleet code`.")
+    name: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,62}$")
+    public_key: str = Field(max_length=100, description="Ed25519, base64. Every later request is signed with its private half.")
+    platform: str = Field("", max_length=200)
+    version: str = Field("", max_length=40)
+    allow: Allow = Field("stop", description="What its owner lets the fleet do there.")
+
+
+class Permit(Strict):
+    allow: Allow
+
+
+class FleetCommandIn(Strict):
+    method: Literal["stop_all", "tasks.cancel", "tasks.run", "apps.start", "apps.stop", "devices.connect", "devices.disconnect", "devices.disarm"]
+    params: Json = {}
+    lasts_s: int = Field(15, ge=5, le=300, description="If the computer cannot be reached within this time, it is never carried out.")
 
 
 # --- Replies ---
@@ -727,8 +752,215 @@ class BackupOut(Out):
     version: str
 
 
+class LastUpdate(Out):
+    version: str | None
+    now: str | None
+    ok: bool
+    error: str | None
+    at: int
+
+
 class UpdatesOut(Out):
     version: str
     source_checkout: bool
+    managed: bool  # the system installs, restarts and checks by itself
+    working: bool = False
     current: str | None = None
     previous: str | None = None
+    last: LastUpdate | None = None
+
+
+class UpdateStarted(Out):
+    version: str | None
+    previous: str | None = None
+    working: bool
+
+
+# --- Fleet ---
+
+class Membership(Out):
+    """What this computer reports to, if it is a member of another computer's fleet."""
+
+    hub: str
+    hub_name: str
+    name: str = Field(description="The name of this computer in that fleet.")
+    allow: Allow
+    connected: bool
+    last_contact_at: int | None
+    message: str
+
+
+class FleetOut(Out):
+    membership: Membership | None
+    certificate: str | None = Field(description="SHA-256 of the certificate of this service. A computer that joins checks it.")
+    reachable: bool = Field(description="False if this service only listens for this computer itself.")
+
+
+class FleetCode(Out):
+    code: str
+    expires_at: dt.datetime
+
+
+class NodeOut(Out):
+    id: str
+    name: str
+    local: bool
+    platform: str
+    version: str
+    allow: Allow
+    problem: str
+    online: bool = Field(description="It reported within the last 20 seconds.")
+    last_seen_at: dt.datetime | None
+    enrolled_at: dt.datetime
+
+
+class NodeSummary(NodeOut):
+    devices: int
+    hardware: int = Field(description="Devices that are not simulated.")
+    online_devices: int
+    faulted: int
+    armed: int
+    active_tasks: int
+
+
+class NodeDevice(Out):
+    id: str
+    driver: str
+    model: str
+    manufacturer: str
+    simulated: bool
+    link: str
+    health: str
+    armed_until: dt.datetime | None
+    capabilities: list[Capability]
+
+
+class NodeApp(Out):
+    name: str
+    version: str
+    title: str
+    state: str
+
+
+class NodeTask(Out):
+    id: str
+    device: str
+    capability: str
+    owner: str
+    state: str
+    simulated: bool
+    created_at: dt.datetime
+    finished_at: dt.datetime | None
+    error: str | None
+
+
+class FleetCommandOut(Out):
+    id: str
+    method: str
+    params: Json
+    requested_by: str
+    state: Literal["waiting", "delivered", "done", "refused", "expired", "unanswered"] = Field(description="'unanswered': it was handed over, and nobody knows whether it was carried out.")
+    created_at: dt.datetime
+    expires_at: dt.datetime
+    finished_at: dt.datetime | None
+    result: Json | None
+
+
+class NodeDetail(Out):
+    computer: NodeOut
+    devices: list[NodeDevice]
+    apps: list[NodeApp]
+    tasks: list[NodeTask]
+    events: list[EventOut]
+    commands: list[FleetCommandOut]
+    measurements: dict[str, float]
+
+
+class Joined(Out):
+    node: str
+    hub: str
+    now: int
+
+
+# What members send. Devices and tasks have the form that the runtime gives them, so they are checked against its
+# description and passed on unchanged.
+
+def _like(model: type[BaseModel]) -> Callable[[list[Json]], list[Json]]:
+    def check(rows: list[Json]) -> list[Json]:
+        for row in rows:
+            model.model_validate(row)
+        return rows
+    return check
+
+
+class ReportedStatus(Open):
+    version: str = Field(max_length=40)
+
+
+class ReportedEvent(Strict):
+    id: int
+    at: int
+    topic: str = Field(max_length=64)
+    severity: str = Field(max_length=16)
+    source: str
+    data: Json
+
+
+class ReportedAudit(Strict):
+    id: int
+    at: int
+    actor: str
+    action: str = Field(max_length=64)
+    target: str
+    outcome: str = Field(max_length=64)
+    details: Json
+
+
+class Measurement(Strict):
+    metric: str = Field(max_length=64)
+    value: float
+    at: int
+
+
+class FleetReport(Strict):
+    allow: Allow
+    platform: str = Field(max_length=200)
+    problem: str = Field("", max_length=200)
+    status: ReportedStatus | None = None
+    devices: Annotated[list[Json], AfterValidator(_like(DeviceOut))] | None = Field(None, description="As from `devices`. Only when something changed.")
+    drivers: Annotated[list[Json], AfterValidator(_like(DriverOut))] | None = Field(None, description="As from `drivers`. Only when something changed.")
+    apps: Annotated[list[Json], AfterValidator(_like(AppOut))] | None = Field(None, description="As from `apps`. Only when something changed.")
+    tasks: Annotated[list[Json], AfterValidator(_like(TaskOut))] = Field([], description="As from `tasks`: those that began, changed or ended.")
+    events: list[ReportedEvent] = []
+    audit: list[ReportedAudit] = []
+    telemetry: list[Measurement] = []
+
+
+class Synced(Out):
+    event_cursor: int
+    audit_cursor: int
+    now: int
+
+
+class CommandResult(Strict):
+    id: str
+    state: Literal["done", "refused", "expired"]
+    result: Json
+
+
+class CollectCommands(Strict):
+    results: list[CommandResult] = Field([], max_length=50)
+    wait_s: float = Field(0, ge=0, le=25)
+
+
+class CollectedCommand(Out):
+    id: str
+    method: str
+    params: Json
+    by: str
+    expires_at: int
+
+
+class CollectedCommands(Out):
+    commands: list[CollectedCommand]
+    now: int

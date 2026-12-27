@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from sqlalchemy import select
 from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
-from yantrastack import __version__, backup, updates
+from yantrastack import __version__, backup, machine, updates
 from yantrastack.cli import service
 from yantrastack.errors import ConnectionFailed, YantraError
 from yantrastack.paths import is_checkout
@@ -42,6 +42,7 @@ from ..schemas import (
     StorageOut,
     SystemOut,
     UpdatesOut,
+    UpdateStarted,
 )
 from ..web import Admin, Who
 from .common import Shared
@@ -74,6 +75,7 @@ def health(shared: Shared) -> Health:
 
 @router.get("/system", response_model=SystemOut)
 async def get_system(who: Who, shared: Shared) -> Any:
+    """Versions, the load of this computer, and whether the runtime and the database work."""
     try:
         runtime = await shared.edge.call(who, "system.status")
     except ConnectionFailed:
@@ -155,6 +157,7 @@ def set_retention(body: Retention, who: Admin, shared: Shared) -> Done:
 
 @router.get("/system/doctor", response_model=list[Check])
 def run_doctor(who: Who, shared: Shared) -> Any:
+    """Checks of the installation, each with a result and a message."""
     return service.doctor(shared.settings.home)
 
 
@@ -179,11 +182,13 @@ def get_telemetry(who: Who, shared: Shared, minutes: int = Query(60, ge=1, le=20
 
 @router.get("/settings", response_model=list[SettingOut])
 async def list_settings(who: Who, shared: Shared) -> Any:
+    """Settings of the runtime with value, default, limits and meaning."""
     return await shared.edge.call(who, "config.list")
 
 
 @router.put("/settings/{key}")
 async def change_setting(key: str, body: Setting, who: Admin, shared: Shared) -> dict[str, Any]:
+    """`restart_required` in the list says whether it takes effect at the next start."""
     return dict(await shared.edge.call(who, "config.set", key=key, value=body.value))
 
 
@@ -196,6 +201,7 @@ def get_preferences(who: Who, shared: Shared) -> dict[str, Any]:
 
 @router.put("/preferences/{key}")
 def set_preference(key: str, body: Setting, who: Who, shared: Shared) -> Done:
+    """Remember something for you."""
     if len(key) > 100 or len(str(body.value)) > 20_000:
         raise YantraError("INVALID_REQUEST", "This preference is too long.")
     with shared.db.session() as s:
@@ -211,7 +217,8 @@ def set_preference(key: str, body: Setting, who: Who, shared: Shared) -> Done:
 
 @router.get("/events", response_model=EventPage)
 def list_events(who: Who, shared: Shared, topic: str = "", severity: str = "", source: str = "", before: int | None = None, limit: int = Query(50, ge=1, le=500)) -> Any:
-    statement = select(SystemEvent)
+    """What happened on this computer. Events of other computers are found under `fleet`."""
+    statement = select(SystemEvent).join(Node, Node.id == SystemEvent.node_id).where(Node.local.is_(True))
     if topic:
         statement = statement.where(SystemEvent.topic.like(topic.replace("%", "").replace("*", "%")))
     if severity:
@@ -225,8 +232,8 @@ def list_events(who: Who, shared: Shared, topic: str = "", severity: str = "", s
 
 @router.get("/audit", response_model=AuditPage)
 def list_audit(who: Admin, shared: Shared, actor: str = "", before: int | None = None, limit: int = Query(50, ge=1, le=500)) -> Any:
-    """Who did what: settings, arming, users, installations."""
-    statement = select(AuditLog)
+    """Who did what on this computer: settings, arming, users, installations."""
+    statement = select(AuditLog).outerjoin(Node, Node.id == AuditLog.node_id).where(AuditLog.node_id.is_(None) | Node.local.is_(True))
     if actor:
         statement = statement.where(AuditLog.actor == actor)
     with shared.db.session() as s:
@@ -244,11 +251,13 @@ async def read_logs(who: Who, shared: Shared, limit: int = Query(200, ge=1, le=2
 
 @router.get("/system/backups", response_model=list[BackupOut])
 def list_backups(who: Admin, shared: Shared) -> Any:
+    """Backups on this computer, newest first."""
     return backup.listing(shared.settings.home)
 
 
 @router.post("/system/backups", status_code=201, response_model=BackupOut)
 def create_backup(who: Admin, shared: Shared) -> Any:
+    """Settings, history, applications and their data in one file, without keys and tokens. The runtime may keep running."""
     path = backup.create(shared.settings.home)
     backup.check(path)
     note(shared, who, "backup.create", path.name)
@@ -257,11 +266,13 @@ def create_backup(who: Admin, shared: Shared) -> Any:
 
 @router.get("/system/backups/{name}")
 def download_backup(name: str, who: Admin, shared: Shared) -> FileResponse:
+    """The file itself."""
     return FileResponse(backup.find(shared.settings.home, name), media_type="application/zip", filename=name)
 
 
 @router.delete("/system/backups/{name}")
 def delete_backup(name: str, who: Admin, shared: Shared) -> Done:
+    """This cannot be undone."""
     backup.find(shared.settings.home, name).unlink()
     note(shared, who, "backup.delete", name)
     return Done(done=f"deleted {name}")
@@ -300,30 +311,55 @@ def note(shared: Any, who: Any, action: str, target: str, details: dict[str, Any
 @router.get("/system/updates", response_model=UpdatesOut)
 def get_updates(who: Who, shared: Shared) -> Any:
     """The installed version, and the one that can be gone back to. Nothing is downloaded."""
-    return {"version": __version__, "source_checkout": is_checkout(), **({} if is_checkout() else updates.state())}
+    managed = machine.managed()
+    out = {"version": __version__, "source_checkout": is_checkout(), "managed": managed, **({} if is_checkout() else updates.state())}
+    return {**out, "last": machine.last_update(), "working": machine.requested(shared.settings.home)} if managed else out
 
 
-@router.post("/system/updates")
-async def install_update(request: Request, who: Admin, shared: Shared) -> dict[str, Any]:
-    """Upload a signed release (.yup). It is used after the next restart."""
+@router.post("/system/updates", response_model=UpdateStarted)
+async def install_update(request: Request, who: Admin, shared: Shared) -> Any:
+    """Upload a signed release (.yup). On a computer that YantraStack manages, it is installed, started and checked at once,
+    and undone if it does not work. Otherwise it is used after the next restart."""
     if is_checkout():
         raise AccessError("SOURCE_CHECKOUT", "This installation runs from a source checkout. Update it with git, then: make build")
     path = await save(request, shared.settings.home / "tmp", ".yup")
     try:
+        if machine.managed():
+            info, _ = await run_in_threadpool(updates.check, path, machine.SETTINGS)  # the updater checks again, as root
+            _no_motion(shared)
+            await run_in_threadpool(note, shared, who, "updates.install", info["version"])
+            await run_in_threadpool(machine.request_update, shared.settings.home, path)
+            return {"version": info["version"], "previous": updates.state()["current"], "working": True}
         done = await run_in_threadpool(updates.install, path)
     finally:
         path.unlink(missing_ok=True)
     await run_in_threadpool(note, shared, who, "updates.install", done["version"])
-    return done
+    return {**done, "working": False}
 
 
-@router.post("/system/updates/rollback")
-def roll_back_update(who: Admin, shared: Shared) -> dict[str, Any]:
+@router.post("/system/updates/rollback", response_model=UpdateStarted)
+def roll_back_update(who: Admin, shared: Shared) -> Any:
+    """Go back to the release before."""
     if is_checkout():
         raise AccessError("SOURCE_CHECKOUT", "This installation runs from a source checkout. Use git to go back.")
+    if machine.managed():
+        there = updates.state()["previous"]
+        if not there:
+            raise updates.UpdateError("NO_OLDER_VERSION", "There is no previous release to go back to.")
+        _no_motion(shared)
+        note(shared, who, "updates.rollback", there)
+        machine.request_update(shared.settings.home, None)
+        return {"version": there, "working": True}
     done = updates.rollback()
     note(shared, who, "updates.rollback", str(done))
-    return dict(done)
+    return {**done, "working": False}
+
+
+def _no_motion(shared: Any) -> None:
+    if machine.requested(shared.settings.home):
+        raise YantraError("BUSY", "An update is being installed already.")
+    if why := machine.busy():
+        raise YantraError("BUSY", why)
 
 
 # --- Metrics ---
@@ -351,6 +387,7 @@ async def prometheus_metrics(who: Who, shared: Shared) -> str:
         family("yantra_apps_running", "gauge", "Running applications.", [({}, status["apps"]["running"])])
         family("yantra_physical_motion_allowed", "gauge", "Whether commissioned machines may be armed.", [({}, int(status["safety"]["physical_motion_allowed"]))])
         family("yantra_device_online", "gauge", "Whether a device is connected.", [({"device": d["id"], "driver": d["driver"], "simulated": str(d["simulated"]).lower()}, int(d["link"] == "online")) for d in devices])
+        family("yantra_device_fault", "gauge", "Whether a device was lost or its driver failed. One that somebody disconnected has no fault.", [({"device": d["id"], "driver": d["driver"], "simulated": str(d["simulated"]).lower()}, int(d["fault"] is not None)) for d in devices])
         family("yantra_device_armed", "gauge", "Whether a machine is armed.", [({"device": d["id"]}, int(d["armed_until"] is not None)) for d in devices if not d["simulated"]])
         family("yantra_driver_memory_bytes", "gauge", "Memory used by the driver process of a device.", [({"device": d["id"]}, d["process"]["memory_bytes"]) for d in devices if d.get("process")])
         counts: dict[tuple[str, str], int] = {}

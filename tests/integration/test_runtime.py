@@ -277,6 +277,25 @@ def test_only_one_runtime_per_home(daemon):
     assert daemon.connect().call("system.status")["version"] == y.__version__
 
 
+def test_a_stop_during_the_start_is_carried_out(home):
+    process = subprocess.Popen([binary("yantrad"), "--home", home], stderr=subprocess.PIPE, text=True)
+    Daemon.until((home / "run/yantrad.pid").exists)
+    process.terminate()  # before it listens, or just after
+    assert process.wait(15) == 0, process.stderr.read()
+    process.stderr.close()
+    with sqlite3.connect(home / "journal.db") as db:
+        assert [t for t, in db.execute("SELECT topic FROM events ORDER BY id")][-1] == "system.stopping"
+
+
+def test_the_runtime_counts_only_its_own_memory(daemon, runtime):
+    runtime.call("devices.add", device="uno-1", driver="virtual-uno")
+    y.Robot.connect("uno-1", runtime)
+    itself = psutil.Process(daemon.process.pid)
+    others = sum(p.memory_info().rss for p in itself.children(recursive=True))
+    told = runtime.call("system.status")["memory_bytes"]
+    assert 1e6 < told < itself.memory_info().rss + others / 2  # drivers are reported one by one
+
+
 def test_a_runtime_whose_folder_disappears_lets_go_of_its_devices(daemon, runtime, armed):
     moving = armed.tasks.move(target=target(0.1)).start(simulation=False)
     Daemon.until(lambda: moving.status()["state"] == "running")

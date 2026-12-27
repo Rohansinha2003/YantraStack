@@ -1,6 +1,6 @@
 import { Check, ChevronDown } from "lucide-react";
 import { Checkbox as CheckboxPrimitive, Select as SelectPrimitive, Switch as SwitchPrimitive } from "radix-ui";
-import { useId, type ComponentProps, type ReactNode } from "react";
+import { useId, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const box = "w-full rounded-md border border-line-strong bg-surface text-ink transition-colors placeholder:text-ink-3 hover:border-ink-3 focus-visible:border-accent-line focus-visible:outline-offset-0 disabled:bg-inset disabled:text-ink-3 aria-invalid:border-crit";
@@ -16,7 +16,7 @@ export function Textarea({ className, ...rest }: ComponentProps<"textarea">) {
 export function Field({ label, hint, error, children, className }: { label: ReactNode; hint?: ReactNode; error?: ReactNode; className?: string; children: (ids: { id: string; "aria-describedby"?: string; "aria-invalid"?: true }) => ReactNode }) {
   const id = useId(), note = error ?? hint;
   return (
-    <div className={cn("grid gap-1", className)}>
+    <div className={cn("grid content-start gap-1", className)}>
       <label htmlFor={id} className="text-xs font-medium text-ink-2">{label}</label>
       {children({ id, ...(note ? { "aria-describedby": `${id}-note` } : {}), ...(error ? { "aria-invalid": true as const } : {}) })}
       {note && <p id={`${id}-note`} className={cn("text-xs", error ? "text-crit-ink" : "text-ink-3")}>{note}</p>}
@@ -72,11 +72,20 @@ export function Checkbox({ label, className, ...rest }: ComponentProps<typeof Ch
 }
 
 /** A few choices of which exactly one is active. */
-export function Segmented<T extends string>({ value, onChange, options, label, className }: { value: T; onChange: (value: T) => void; options: { value: T; label: ReactNode; title?: string }[]; label: string; className?: string }) {
+export function Segmented<T extends string>({ value, onChange, options, label, className, ...ids }: { value: T; onChange: (value: T) => void; options: { value: T; label: ReactNode; title?: string }[]; label: string; className?: string; id?: string; "aria-describedby"?: string }) {
+  const at = Math.max(0, options.findIndex((o) => o.value === value));
+  const move = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = (at + step + options.length) % options.length;
+    onChange(options[next]!.value);
+    (e.currentTarget.children[next] as HTMLElement).focus();
+  };
   return (
-    <div role="radiogroup" aria-label={label} className={cn("inline-flex h-8 max-w-full items-stretch gap-0.5 overflow-x-auto rounded-md border border-line bg-inset p-0.5 [scrollbar-width:none]", className)}>
-      {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={o.value === value} title={o.title} onClick={() => onChange(o.value)}
+    <div role="radiogroup" aria-label={label} {...ids} onKeyDown={move} className={cn("inline-flex h-8 max-w-full items-stretch gap-0.5 overflow-x-auto rounded-md border border-line bg-inset p-0.5 [scrollbar-width:none]", className)}>
+      {options.map((o, i) => (
+        <button key={o.value} type="button" role="radio" tabIndex={i === at ? 0 : -1} aria-checked={o.value === value} title={o.title} onClick={() => onChange(o.value)}
           className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-sm px-2.5 text-xs font-medium whitespace-nowrap text-ink-2 transition-colors hover:text-ink aria-checked:bg-surface dark:aria-checked:bg-hover aria-checked:text-ink aria-checked:shadow-panel aria-checked:ring-1 aria-checked:ring-line-strong [&_svg]:size-3.5 [&_svg]:stroke-[1.5]">
           {o.label}
         </button>

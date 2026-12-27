@@ -1,0 +1,69 @@
+# Prometheus, Grafana and Jaeger next to YantraStack, all of them only for this computer.
+#
+#   export COMPOSE_FILE=infrastructure/docker/compose.yaml:infrastructure/monitoring/compose.yaml
+#   docker compose up --build --detach --wait yantra
+#   docker compose exec yantra yantra users token prometheus >infrastructure/monitoring/token
+#   docker compose up --detach
+#
+# Grafana is at http://127.0.0.1:3000, Prometheus with its alerts at http://127.0.0.1:9090, traces at http://127.0.0.1:16686.
+# Paths are relative to the first file, infrastructure/docker/compose.yaml.
+services:
+  yantra:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://traces:4318
+
+  prometheus:
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=2GB
+    ports: ["127.0.0.1:${YANTRA_PROMETHEUS_PORT:-9090}:9090"]
+    volumes:
+      - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - {type: bind, source: ../monitoring/token, target: /etc/prometheus/token, read_only: true, bind: {create_host_path: false}}
+      - prometheus:/prometheus
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+
+  grafana:
+    image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    restart: unless-stopped
+    ports: ["127.0.0.1:${YANTRA_GRAFANA_PORT:-3000}:3000"]
+    environment: # everybody on this computer may look, and nobody can sign in and change something
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/dashboards/yantrastack.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../monitoring/grafana/dashboards:/etc/dashboards:ro
+      - grafana:/var/lib/grafana
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    depends_on: [prometheus]
+
+  traces:
+    image: jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
+    restart: unless-stopped
+    ports: ["127.0.0.1:${YANTRA_TRACES_PORT:-16686}:16686"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+
+volumes:
+  prometheus:
+  grafana:

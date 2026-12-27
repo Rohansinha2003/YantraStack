@@ -34,6 +34,7 @@ class Subscription:
         self._runtime, self._stream = runtime, stream
 
     def close(self) -> None:
+        """End the stream."""
         self._runtime._listeners.pop(self._stream, None)
         with contextlib.suppress(ConnectionFailed):
             self._runtime.call("streams.close", stream=self._stream)
@@ -105,12 +106,14 @@ class Runtime:
         return future
 
     def call(self, method: str, _timeout: float | None = 60, **params: Any) -> Any:
+        """Send a request and wait for its answer. Raises the error that the runtime reports."""
         try:
             return self.submit(method, **params).result(_timeout)
         except FutureTimeout:
             raise ConnectionFailed("RUNTIME_TIMEOUT", f"The runtime did not answer {method} within {_timeout} s.") from None
 
     async def acall(self, method: str, **params: Any) -> Any:
+        """``call`` for asyncio."""
         return await asyncio.wrap_future(self.submit(method, **params))
 
     # --- Streams ---
@@ -188,9 +191,11 @@ class Runtime:
 
     @property
     def closed(self) -> bool:
+        """Whether the connection has ended."""
         return self._closed
 
     def close(self) -> None:
+        """End the session."""
         with contextlib.suppress(OSError):
             self._socket.shutdown(socket.SHUT_RDWR)
         self._socket.close()

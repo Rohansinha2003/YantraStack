@@ -79,8 +79,8 @@ export function Stage({ device, main, view, className }: { device: Device; main:
 
 function labelsOf(scene: Scene, poses: Poses, objects: string[], places: boolean, chosen: string | null, frames: Frames | undefined): Label[] {
   return [
-    ...objects.map((name): Label => { const lift = topOf(scene, name); return { id: name, text: plain(name), strong: name === chosen, at: () => { const p = poses.of(name); return p && [p[0]!, p[1]!, p[2]! + lift]; } }; }),
-    ...(places ? Object.entries(scene.locations).map(([name, p]): Label => { const [x, y, z] = p.position.value as Vec3; return { id: `place:${name}`, text: p.label, at: p.size ? [x + p.size.value[0]! / 2, y, z] : [x, y - 0.75, z] }; }) : []), // beside a shelf, in front of a station
+    ...objects.map((name): Label => { const lift = topOf(scene, name), off = (by: number) => (): Vec3 | undefined => { const p = poses.of(name); return p && [p[0]!, p[1]!, p[2]! + by]; }; return { id: name, text: plain(name), strong: name === chosen, at: off(lift), below: off(-lift) }; }),
+    ...(places ? Object.entries(scene.locations).map(([name, p]): Label => { const [x, y, z] = p.position.value as Vec3; return { id: `place:${name}`, text: p.label, at: p.size ? [x + p.size.value[0]! / 2, y, z] : p.heading ? [x, y - 0.75, z] : [x, y, z + 0.05] }; }) : []), // beside a shelf, in front of a station, above a point
     ...(frames ? Object.entries(frames).filter(([, f]) => !f.moves || f.body).map(([name, f]): Label => ({ id: `frame:${name}`, text: `${plain(name)} frame`, at: f.body ? () => poses.of(f.body!)?.slice(0, 3) as Vec3 | undefined : f.position.value as Vec3 })) : []),
   ];
 }

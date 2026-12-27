@@ -97,7 +97,17 @@ stop() {
   exit 1
 }
 
+rosetta() { # lets the machine run programs for PCs, if macOS has what it takes
+  running || start
+  # shellcheck disable=SC2016
+  login '[ -e /mnt/rosetta/rosetta ] || { sudo mkdir -p /mnt/rosetta && sudo mount -t virtiofs rosetta /mnt/rosetta; } 2>/dev/null
+    [ -e /mnt/rosetta/rosetta ] || { echo "Rosetta for Linux is missing. Install it on the Mac: softwareupdate --install-rosetta" >&2; exit 1; }
+    [ -e /proc/sys/fs/binfmt_misc/rosetta ] || printf %s ":rosetta:M::\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x3e\x00:\xff\xff\xff\xff\xff\xfe\xfe\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff:/mnt/rosetta/rosetta:OCF" | sudo tee /proc/sys/fs/binfmt_misc/register >/dev/null'
+}
+
 case "${1:-}" in
+  rosetta) rosetta ;;
+  program) tool ;; # only compile the program that runs machines, for tests/image/boot.py
   setup) setup ;;
   start) start ;;
   stop) stop ;;

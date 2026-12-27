@@ -1,0 +1,9 @@
+# For a YantraStack container with infrastructure/docker/applications.yaml on Ubuntu 23.10 and newer, where a program may
+# only build its own namespaces if a profile says so.
+#   sudo apparmor_parser --replace infrastructure/docker/yantrastack-container.apparmor
+abi <abi/4.0>,
+include <tunables/global>
+
+profile yantrastack-container flags=(unconfined) {
+  userns,
+}

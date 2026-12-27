@@ -95,6 +95,7 @@ def _devices(s: Session, node: Node, devices: list[Json], drivers: dict[str, Dri
         x = d["descriptor"] or {}
         row.removed_at, row.simulated, row.link, row.health = None, d["simulated"], d["link"], (d["status"] or {}).get("health", "") if d["link"] == "online" else ""
         row.last_seen_at = moment(d["last_seen_at"]) or row.last_seen_at
+        row.capabilities, row.armed_until = d.get("capabilities", []), moment(d.get("armed_until"))
         if driver := drivers.get(d["driver"]):
             row.driver_id = driver.id
         if x:
@@ -142,8 +143,11 @@ def _applications(s: Session, node: Node, apps: list[Json]) -> None:
             row = Application(name=a["name"], version=a["version"], title=m.get("title", a["name"]), publisher=m.get("publisher", ""), description=m.get("description", ""), manifest=m, signed_by=m.get("signed_by"))
             s.add(row)
             s.flush()
-        if current.pop(row.id, None) is None:
-            s.add(ApplicationInstallation(application_id=row.id, node_id=node.id, installed_at=moment(a.get("installed_at")) or now()))
+        installed = current.pop(row.id, None)
+        if installed is None:
+            installed = ApplicationInstallation(application_id=row.id, node_id=node.id, installed_at=moment(a.get("installed_at")) or now())
+            s.add(installed)
+        installed.state = a.get("state", "stopped")
     for gone in current.values():
         gone.removed_at = now()
 

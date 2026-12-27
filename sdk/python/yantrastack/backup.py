@@ -58,6 +58,7 @@ def create(home: Path, reason: str = "manual") -> Path:
         links = {p.relative_to(home).as_posix(): os.readlink(p) for sub in FOLDERS if (home / sub).is_dir() for p in (home / sub).rglob("*") if p.is_symlink()}
         z.writestr("BACKUP.json", json.dumps({"schema": FORMAT, "version": __version__, "created_at": int(time.time() * 1000), "reason": reason, "files": entries, "links": links}, indent=2))
     partial.rename(target)
+    os.sync()  # a backup that is announced is on the disk
     return target
 
 
@@ -153,6 +154,7 @@ def restore(home: Path, path: Path) -> dict[str, Any]:
             if (new / sub).exists():
                 (home / sub).parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(new / sub, home / sub)
+    os.sync()
     return {"restored": path.name, "from_version": info["version"], "replaced_state_saved_as": before.name}
 
 

@@ -13,6 +13,7 @@ for unit in "$here"/systemd/*; do put 644 "$unit" "/etc/systemd/system/$(basenam
 put 755 "$here/guard" /usr/lib/yantrastack/guard
 put 755 "$here/recovery" /usr/lib/yantrastack/recovery
 put 755 "$here/files/yantra" /usr/bin/yantra
+put 644 "$here/files/yantra.completion" /usr/share/bash-completion/completions/yantra
 put 440 "$here/files/yantra.sudoers" /etc/sudoers.d/yantrastack
 put 644 "$here/files/yantra.polkit" /etc/polkit-1/rules.d/50-yantrastack.rules
 put 644 "$here/files/yantra.sysusers" /usr/lib/sysusers.d/yantrastack.conf

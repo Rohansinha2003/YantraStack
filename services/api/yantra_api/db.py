@@ -15,7 +15,17 @@ from alembic.migration import MigrationContext
 from sqlalchemy import CursorResult, Engine, create_engine, delete, event, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
-from .models import AuditLog, Base, Configuration, SensorReading, SystemEvent, Task, Telemetry, now
+from .models import (
+    AuditLog,
+    Base,
+    Configuration,
+    FleetCommand,
+    SensorReading,
+    SystemEvent,
+    Task,
+    Telemetry,
+    now,
+)
 
 # How many days each kind of record is kept, unless an administrator chooses otherwise. Audit records are kept longest.
 RETENTION_DAYS: dict[type[Base], int] = {SensorReading: 14, Telemetry: 14, SystemEvent: 90, Task: 365, AuditLog: 730}
@@ -87,7 +97,10 @@ def retention(s: Session) -> dict[str, int]:
 def apply_retention(s: Session, days: dict[type[Base], int] | None = None, at: dt.datetime | None = None) -> dict[str, int]:
     """Delete records past their age. Unfinished tasks are always kept."""
     removed = {}
-    for model, keep in ({KINDS[kind]: n for kind, n in retention(s).items()} if days is None else days).items():
+    chosen = {KINDS[kind]: n for kind, n in retention(s).items()} if days is None else days
+    if SystemEvent in chosen:
+        s.execute(delete(FleetCommand).where(FleetCommand.created_at < (at or now()) - dt.timedelta(days=chosen[SystemEvent])))
+    for model, keep in chosen.items():
         limit = (at or now()) - dt.timedelta(days=keep)
         column: Any = model.created_at if model is Task else model.at  # type: ignore[attr-defined]
         statement = delete(model).where(column < limit)

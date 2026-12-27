@@ -15,7 +15,34 @@ Start with a robotics lab that owns different desktop manipulators. Ask a studen
 | Installer and updates | A reproducible Linux image, pinned packages, signed releases and rollback | Simulate an interrupted update and restore the previous working version with motion inhibited |
 | Developer tools | Simulator, replay, compatibility tests and a CLI | Ask an outside developer to port one task unaided |
 
-The ZIP demonstrates part of the driver interface, task format and testing tools. The remaining features in this plan are proposed work.
+## Where this stands
+
+Version 0.3.0, December 2026. All six features exist and were tested in simulation and in virtual machines. **No physical robot or board has been used yet**, so the parts of this plan that need one are open.
+
+| OS feature | The test from the table above | Result |
+| --- | --- | --- |
+| Device Manager | Unplug a test device | Passed with a virtual board: it becomes unavailable, its task ends as faulted, and it comes back by itself |
+| Driver interface | Add a second adapter without changing a task | Passed in simulation: the same applications run on three arms and on three robots that travel |
+| Application API | Show a clear failure when the gripper or frame is missing | Passed |
+| System services | Submit competing jobs for one arm | Passed: one runs, the others wait or are refused |
+| Installer and updates | Interrupt an update and restore the version before | Passed in a virtual machine, with motion off afterwards |
+| Developer tools | Ask an outside developer to port one task unaided | **Open.** Nobody from outside has tried it |
+
+[PROGRESS.md](PROGRESS.md) describes each part, [known limitations](docs/known-limitations.md) what is missing, and [HARDWARE_SUPPORT.md](HARDWARE_SUPPORT.md) how far each machine was tested.
+
+## What comes next
+
+In this order, because each step can prove the one after it wrong:
+
+1. **An Arduino Uno on the desk.** Upload the firmware, read the temperature of the chip, blink the LED, and pull the cable during a read. Nothing can move, so this is the safest first contact with hardware.
+2. **A Raspberry Pi 5 with the image.** First setup, a week of running, a power cut, an update.
+3. **An outside developer** follows [the first hour](docs/onboarding.md) without help. What they get stuck on is the most valuable list of work.
+4. **One desktop arm in a laboratory, reading only.** Compare positions with the maker's display. Then supervised motion after the laboratory's safety review, step by step as in [safety.md](docs/safety.md).
+5. **The same application on an arm of another maker**, with only driver and calibration changes. This is the milestone that the whole project is about.
+6. **What the laboratory needs next**, probably a driver for a real camera and one for a gripper. Pictures of a real scene will need other vision models than the simulated ones.
+7. **An examination of the security from outside**, before anybody uses it who does not know the authors.
+
+A public registry for applications, traffic control for fleets and more manufacturers wait until steps 4 and 5 are done.
 
 ## Split the software by device
 
@@ -28,7 +55,7 @@ The ZIP demonstrates part of the driver interface, task format and testing tools
 
 1. An application submits an operation and requirements in a named coordinate frame. The target ID is a separate argument. A later UI or AI assistant should use this same API.
 2. The service verifies the API version, caller permissions, capability, units, calibration revision and live device health. A hardware task needs more metadata than this simulator, including tool, payload, orientation, tolerance and a current scene.
-3. The robot adapter transforms the request into the calibrated base frame. At the ROS boundary convert mm to metres once, using explicit tests. Validate the trajectory, joint limits, tool clearance and collision scene. The simple reach check in this ZIP cannot do those checks.
+3. The robot adapter transforms the request into the calibrated base frame. At the ROS boundary convert mm to metres once, using explicit tests. Validate the trajectory, joint limits, tool clearance and collision scene. The simple reach check of the [starter](starter) cannot do those checks. The simulated arms of version 0.3.0 do them, against a simulated scene.
 4. Reserve the required devices, refresh state and execute only an explicitly approved plan on the intended machine. Track completion, cancellation and faults. Reject stale plans after calibration, tool or scene changes.
 5. Store a run ID, task version, target ID, driver version, checks, timestamps and outcome. After a disconnect or restart, reconcile with actual machine state. Never replay a motion request automatically.
 
@@ -42,6 +69,8 @@ For a physical machine, define fault behavior with the manufacturer and qualifie
 | Days 15–30 | Move the host to the Pi. Implement device identities, health reporting, disconnect detection and boot in an idle state. | Restart the host and unplug the board during a read. Show the error and a clean reconnect. |
 | Days 31–60 | Learn ROS 2 topics, actions, URDF and tf2. Implement a simulated action server. Add the robot model and gripper, then validate one pick in a physics simulator. | Save a successful run, an unreachable request, an obstructed path and a cancelled job. Check actual simulated object movement. |
 | Days 61–90 | Work with a lab on one supported desktop arm. Begin with read-only state. Gate supervised motion on the lab's safety review and commissioning. Repeat on a second model in simulation. | Track setup time, required code edits, failure reasons and whether another person can reproduce the run. Publish a tested compatibility matrix. |
+
+Of this list, days 1 to 60 are done as far as they need no hardware. The reading from a bare board, the move to a Pi, and days 61 to 90 are open.
 
 The dates are planning targets. Hardware access and commissioning can extend the schedule. A useful first commercial milestone is a second lab running the same app on a different supported arm with only driver and calibration changes.
 

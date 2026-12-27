@@ -8,7 +8,7 @@ from yantrastack import App
 
 app = App()
 robot = app.robot()
-frame = grab(robot, app.args.get("camera", "top"))
+frame = grab(robot, app.args["camera"])
 found = detect(frame)
 for d in found:
     app.log(f"{d.label}: at {', '.join(f'{v:.3f}' for v in d.position)} m, about {d.size[0] * 100:.0f} x {d.size[1] * 100:.0f} cm, confidence {d.confidence:.2f}")

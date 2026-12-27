@@ -7,20 +7,25 @@ does not are in os/recovery/guard and os/recovery/recovery, which need only a sh
 
 from __future__ import annotations
 
+import contextlib
 import datetime
+import fcntl
 import getpass
 import http.client
 import ipaddress
 import json
 import os
 import pwd
+import select
 import shutil
+import signal
 import ssl
 import subprocess
 import sys
+import termios
 import time
 import zoneinfo
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +40,7 @@ ISSUE = Path("/etc/issue.d/yantrastack.issue")
 EVERYWHERE = "0.0.0.0"  # noqa: S104 - only together with a certificate, which the API insists on
 SERVICES = ("yantra-api.service", "yantrad.service")
 REQUEST = Path("updates/request.json")  # below HOME: what the API asks the updater to do
+GIVES_UP_AFTER = 4  # starts of the same service
 CERTIFICATE_DAYS = 800  # browsers refuse certificates that are valid for longer than 825
 Json = dict[str, Any]
 
@@ -116,7 +122,9 @@ def _reserved(name: str) -> bool:
 def netplan(network: Json) -> str:
     """Settings for Ubuntu's network service. JSON is valid YAML, so nothing can be quoted wrongly."""
     out: Json = {"version": 2}
-    cable: Json = {"match": {"name": "e*"}, "dhcp4": "address" not in network, "optional": True}
+    # Known to the router by the hardware address, so that an address can be reserved before the first start.
+    automatic = {"dhcp-identifier": "mac", "optional": True}
+    cable: Json = {"match": {"name": "e*"}, "dhcp4": "address" not in network, **automatic}
     if "address" in network:
         cable |= {"addresses": [network["address"]]}
         if "gateway" in network:
@@ -125,7 +133,7 @@ def netplan(network: Json) -> str:
             cable["nameservers"] = {"addresses": network["dns"]}
     out["ethernets"] = {"cable": cable}
     if wifi := network.get("wifi"):
-        out["wifis"] = {"wlan0": {"dhcp4": True, "optional": True, "regulatory-domain": wifi["country"], "access-points": {wifi["name"]: {"password": wifi["password"]}}}}
+        out["wifis"] = {"wlan0": {"dhcp4": True, **automatic, "regulatory-domain": wifi["country"], "access-points": {wifi["name"]: {"password": wifi["password"]}}}}
     return json.dumps({"network": out}, indent=2) + "\n"
 
 
@@ -185,6 +193,7 @@ def set_up(plan: Json, say: Callable[[str], None] = print) -> None:
     write(Path("/etc/hosts"), "\n".join([*hosts, f"127.0.1.1 {name}"]) + "\n")
     if "timezone" in plan:
         run("timedatectl", "set-timezone", plan["timezone"])
+        write(Path("/etc/timezone"), plan["timezone"] + "\n")  # older programs look here
 
     if network := plan.get("network"):
         say("Network: " + ", ".join(filter(None, [f"Wi-Fi {network['wifi']['name']}" if "wifi" in network else "", network.get("address", "")])))
@@ -271,6 +280,79 @@ def ask() -> Json:
     return plan
 
 
+def ask_everywhere() -> tuple[Json, Path]:
+    """Ask on the screen and on every serial port that is a console. The first complete answer counts."""
+    with contextlib.suppress(OSError):  # keep the messages of the system out of the questions
+        Path("/proc/sys/kernel/printk").write_text("3 4 1 3")
+        os.kill(1, getattr(signal, "SIGRTMIN", 34) + 21)  # systemd: no more status messages on the console
+    consoles = [Path("/dev") / name for name in Path("/sys/class/tty/console/active").read_text().split()] or [Path("/dev/console")]
+    waiting: dict[int, tuple[Path, int]] = {}
+
+    def start(console: Path) -> None:
+        answer, given = os.pipe()
+        child = os.fork()
+        if child == 0:
+            try:
+                os.setsid()
+                tty = os.open(console, os.O_RDWR)
+                fcntl.ioctl(tty, termios.TIOCSCTTY, 1)
+                for fd in (0, 1, 2):
+                    os.dup2(tty, fd)
+                sys.stdin, sys.stdout = open(0, closefd=False), open(1, "w", buffering=1, closefd=False)  # noqa: SIM115
+                os.write(given, json.dumps(ask()).encode())
+                os._exit(0)
+            except BaseException:
+                time.sleep(2)
+                os._exit(1)
+        os.close(given)
+        waiting[answer] = (console, child)
+
+    for console in consoles:
+        start(console)
+    while True:
+        for answer in select.select(list(waiting), [], [])[0]:
+            console, child = waiting.pop(answer)
+            with open(answer, "rb") as f:
+                text = f.read()
+            os.waitpid(child, 0)
+            if not text:  # nobody there, or Ctrl-C
+                start(console)
+                continue
+            for other in list(waiting):
+                os.kill(waiting[other][1], signal.SIGKILL)
+                os.waitpid(waiting[other][1], 0)
+                os.close(other)
+            return json.loads(text), console
+
+
+@contextlib.contextmanager
+def prepared() -> Iterator[Path | None]:
+    """A setup file on the boot partition or on a USB stick, if there is one."""
+    def look(folder: Path) -> Path | None:
+        return next((p for p in (folder / "yantra-setup.json", folder / "yantra-setup.json.txt") if p.is_file()), None)
+
+    for folder in BOOT:
+        if path := look(folder):
+            yield path
+            return
+    run("udevadm", "settle", "--timeout=10", check=False)
+    disks = json.loads(run("lsblk", "--json", "--list", "--output", "PATH,FSTYPE,MOUNTPOINT"))["blockdevices"]
+    stick = Path("/run/yantra-stick")
+    for disk in disks:
+        if disk["fstype"] not in ("vfat", "exfat") or disk["mountpoint"]:
+            continue
+        stick.mkdir(exist_ok=True)
+        if subprocess.run(["mount", "-o", "nosuid,nodev,noexec", disk["path"], str(stick)], capture_output=True).returncode:
+            continue
+        try:
+            if path := look(stick):
+                yield path
+                return
+        finally:
+            run("umount", stick, check=False)
+    yield None
+
+
 def first_start() -> None:
     """Runs at every start. Does something only until the setup is done, and when the certificate runs out."""
     need_root()
@@ -279,26 +361,31 @@ def first_start() -> None:
         if certificate(name):
             write(ISSUE, greeting(name, EVERYWHERE in (SETTINGS / "service.env").read_text()))
         return
-    for folder in BOOT:
-        for path in (folder / "yantra-setup.json", folder / "yantra-setup.json.txt"):
-            if path.is_file():
-                try:
-                    set_up(json.loads(path.read_text()))
-                except (YantraError, ValueError, OSError) as exc:
-                    (folder / "yantra-setup-error.txt").write_text(f"The setup did not work: {exc}\nCorrect {path.name} and start the computer again.\n")
-                    print(f"The setup did not work: {exc}", flush=True)
-                    raise SystemExit(1) from None
-                path.write_bytes(b"\0" * path.stat().st_size)
+    with prepared() as path:
+        if path:
+            failed = path.with_name("yantra-setup-error.txt")
+            try:
+                set_up(json.loads(path.read_text()))
+            except (YantraError, ValueError, OSError) as exc:
+                failed.write_text(f"The setup did not work: {exc}\nCorrect {path.name} and start the computer again.\n")
+                print(f"The setup did not work: {exc}", flush=True)
+            else:
+                path.write_bytes(b"\0" * path.stat().st_size)  # it holds a password
                 os.sync()
                 path.unlink()
-                (folder / "yantra-setup-error.txt").unlink(missing_ok=True)
+                failed.unlink(missing_ok=True)
                 return
     while True:
-        try:
-            return set_up(ask())
-        except (YantraError, EOFError) as exc:
-            print(f"\nThat did not work: {exc}\nOnce more, from the beginning.\n", flush=True)
-            time.sleep(2)
+        plan, console = ask_everywhere()
+        with console.open("w") as screen:
+            def say(text: str, screen: Any = screen) -> None:
+                print(text, file=screen, flush=True)
+            try:
+                set_up(plan, say)
+                time.sleep(5)  # the login prompt clears the screen
+                return
+            except (YantraError, OSError) as exc:
+                say(f"\nThat did not work: {exc}\nOnce more, from the beginning.")
 
 
 # --- Health ---
@@ -317,6 +404,16 @@ def api_answers() -> Json | None:
         return None
     finally:
         connection.close()
+
+
+def ends_again_and_again() -> str:
+    """A service that systemd has started several times will not work later either."""
+    for unit, name in (("yantrad.service", "The runtime"), ("yantra-api.service", "The API")):
+        times = run("systemctl", "show", "--property=NRestarts", "--value", unit, check=False).strip()
+        if times.isdigit() and int(times) >= GIVES_UP_AFTER:
+            said = run("systemctl", "show", "--property=ExecMainStatus", "--value", unit, check=False).strip()
+            return f"{name} ended {times} times right after its start (exit code {said})"
+    return ""
 
 
 def health(patience_s: float = 120) -> Json:
@@ -339,6 +436,8 @@ def health(patience_s: float = 120) -> Json:
                 problem = "Studio and the API do not answer" if not answer else "The API works, but not its database or the runtime"
         if not problem:
             return {"ok": True, "version": __version__}
+        if again := ends_again_and_again():
+            raise YantraError("UNHEALTHY", again)
         if time.monotonic() > deadline:
             raise YantraError("UNHEALTHY", problem)
         time.sleep(1)
@@ -358,41 +457,47 @@ def busy() -> str:
     return "A robot is armed for motion. Disarm it first." if status["safety"]["armed"] else ""
 
 
-def update(path: Path) -> Json:
-    """Install a signed release, start it and check it. If it does not work, the release before is put back with its data."""
-    need_root()
-    info, _ = updates.check(path, SETTINGS)
+def _change(version: str, switch: Callable[[Callable[[], None]], Json]) -> Json:
+    """Change the release, start it and check it. If it does not work, os/recovery/guard puts the one before back, with its data.
+    The guard does the same at the next start of the computer, if the power fails in between."""
     if why := busy():
         raise updates.UpdateError("BUSY", why)
-    saved = json.loads(as_service("--json", "backup", "create", "--reason", f"before {info['version']}"))["backup"]
+    older = updates.state()["previous"] or ""
+    saved = json.loads(as_service("--json", "backup", "create", "--reason", f"before {version}"))["backup"]
 
     def before_switch() -> None:
         run("systemctl", "stop", *SERVICES)
-        write(STATE / "pending", f"{info['version']}\n{Path(saved).name}\n")
+        write(STATE / "pending", f"{version}\n{Path(saved).name}\n{older}\n")
 
     try:
-        done = updates.install(path, home=SETTINGS, before_switch=before_switch)
+        done = switch(before_switch)
         run(updates.prefix() / "current/share/system/apply.sh")
         write(STATE / "starts", "0\n")
         run("systemctl", "start", "--no-block", *reversed(SERVICES))
         run("/usr/lib/yantrastack/guard", "health", check=False)
     finally:
         run("systemctl", "start", "--no-block", *reversed(SERVICES), check=False)
+    updates.tidy()
     result = last_update() or {}
-    if not result.get("ok") or result.get("version") != info["version"]:
-        raise updates.UpdateError("UPDATE_UNDONE", f"Release {info['version']} did not work here, so {done['previous']} is in use again. The reason: {result.get('error') or 'unknown'}.")
+    if not result.get("ok") or result.get("version") != version:
+        raise updates.UpdateError("UPDATE_UNDONE", f"Release {version} did not work here, so {updates.state()['current']} is in use again. The reason: {result.get('error') or 'unknown'}.")
     return done
 
 
-def go_back() -> Json:
+def update(path: Path) -> Json:
+    """Install a signed release."""
     need_root()
-    if why := busy():
-        raise updates.UpdateError("BUSY", why)
-    if not updates.state()["previous"]:
+    info, _ = updates.check(path, SETTINGS)
+    return _change(info["version"], lambda before_switch: updates.install(path, home=SETTINGS, before_switch=before_switch))
+
+
+def go_back() -> Json:
+    """Use the release before again."""
+    need_root()
+    there = updates.state()["previous"]
+    if not there:
         raise updates.UpdateError("NO_OLDER_VERSION", "There is no previous release to go back to.")
-    run("/usr/lib/yantrastack/guard", "rollback", "Somebody asked for it")
-    now = updates.state()
-    return {"version": now["current"], "previous": now["previous"]}
+    return _change(there, lambda before_switch: updates.rollback(before_switch=before_switch))
 
 
 def last_update() -> Json | None:

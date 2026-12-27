@@ -8,8 +8,8 @@ from yantrastack import App
 
 app = App()
 robot = app.robot()
-wanted = {"name": app.args["camera"]} if app.args.get("camera") else {}  # without a name the robot uses its main camera
-for i in range(app.args.get("count", 3)):
+wanted = {"name": app.args["camera"]} if app.args["camera"] else {}  # without a name the robot uses its main camera
+for i in range(app.args["count"]):
     frame = robot.query("camera", **wanted)
     camera = frame["camera"]
     data = base64.b64decode(frame["image"])

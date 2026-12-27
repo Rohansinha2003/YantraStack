@@ -7,7 +7,7 @@ from yantrastack import App
 
 app = App()
 robot = app.robot()
-seconds, hz, hottest = app.args.get("seconds", 0), app.args.get("hz", 1), app.args.get("max_temperature", 70)
+seconds, hz, hottest = app.args["seconds"], app.args["hz"], app.args["max_temperature"]
 path = app.data_dir / f"{robot.id}.csv"
 new = not path.exists()
 started, warned = time.monotonic(), False

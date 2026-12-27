@@ -66,7 +66,7 @@ def finish(client, task, timeout=30):
 def test_nothing_is_offered_without_signing_in(api):
     c = api.client()
     document = ok(c.get("/api/v1/openapi.json"))
-    open_paths = {"/healthz", "/api/v1/auth/login", "/api/v1/auth/code"}
+    open_paths = {"/healthz", "/api/v1/auth/login", "/api/v1/auth/code", "/api/v1/fleet/join"}
     checked = 0
     for path, methods in document["paths"].items():
         for method in methods:

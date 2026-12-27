@@ -37,8 +37,30 @@ export function scanPoints(scan: Lidar, base: [number, number], heading: number,
   return out;
 }
 
-/** A name shown at a point of the scene. */
-export interface Label { id: string; text: string; at: Vec3 | (() => Vec3 | undefined); strong?: boolean }
+/** A name shown at a point of the scene. `below` is where it may stand instead if another name is in the way. */
+export interface Label { id: string; text: string; at: Vec3 | (() => Vec3 | undefined); below?: () => Vec3 | undefined; strong?: boolean }
+
+/** A name on the screen: the middle of its object, the object's upper and lower edge, and half the width of the text. */
+export interface Name { id: string; x: number; top: number; bottom?: number | undefined; half: number }
+/** `y` is the lower edge of the name, `line` the length of a line from there to its object, and `way` the choice that was made. */
+export interface Spot { x: number; y: number; line: number; way: number }
+const HEIGHT = 21;
+/** Finds room for names, the first ones first. A name belongs above its object. If another name is in the way it moves
+ * aside a little, below the object, or further up with a line that leads back, and without any room it is left out. It
+ * leaves the place it had `before` only for a better one with some room to spare, so that names do not jump to and fro. */
+export function arrange(names: Name[], before: ReadonlyMap<string, Spot> = new Map()): Map<string, Spot> {
+  const out = new Map<string, Spot>(), taken: { x: number; y: number; half: number }[] = [];
+  for (const { id, x, top, bottom, half } of names) {
+    const aside = half * 0.7, under = bottom === undefined ? undefined : { x, y: bottom + HEIGHT + 3, line: 0 };
+    const ways = [{ x, y: top, line: 0 }, { x: x - aside, y: top, line: 0 }, { x: x + aside, y: top, line: 0 }, under, { x, y: top - 25, line: 25 }, { x, y: top - 50, line: 50 }];
+    const way = ways.findIndex((w, i) => { const spare = before.get(id)?.way === i ? 0 : 3; return w && taken.every((t) => Math.abs(t.x - w.x) > t.half + half + spare || Math.abs(t.y - w.y) > HEIGHT + spare); });
+    if (way < 0) continue;
+    const spot = { ...ways[way]!, way };
+    out.set(id, spot);
+    taken.push({ x: spot.x, y: spot.y, half });
+  }
+  return out;
+}
 
 export type View = "home" | "top" | "front" | "side" | "follow";
 const TOWARDS: Record<View, Vec3> = { home: [0.55, -1, 0.62], follow: [0.75, -1, 0.5], top: [0, -0.001, 1], front: [0, -1, 0.12], side: [1, 0, 0.12] };

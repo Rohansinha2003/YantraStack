@@ -36,7 +36,7 @@ def test_a_native_application_in_the_sandbox(env, runtime, tmp_path):
     folder = tmp_path / "native"
     folder.mkdir()
     shutil.copy(binary("examples/sensors"), folder / "sensors")
-    (folder / "yantra.yaml").write_text("schema: yantra.app/v1\nname: native-sensors\nversion: 1.0.0\ndescription: A test\npublisher: Tests\nruntime: native\nentrypoint: sensors\npermissions: [devices.read]\nresources: {memory_mb: 128}\n")
+    (folder / "yantra.yaml").write_text("schema: yantra.app/v1\nname: native-sensors\nversion: 1.0.0\ndescription: A test\npublisher: Tests\nruntime: native\nentrypoint: sensors\npermissions: [devices.read]\nresources: {memory_mb: 128}\nargs: {readings: {type: integer, default: 3, help: How many}}\n")
     y = Daemon.until(lambda: runtime.call("devices.connect", device="uno"))
     assert y["link"] == "online"
     outcome, log, _ = run(runtime, folder, device="uno", readings=2)

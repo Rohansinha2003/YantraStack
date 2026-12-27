@@ -23,6 +23,8 @@ Runtime::Runtime(const Options& options) : options_(options) {
   }
   lock_ = ::open((home + "/run/yantrad.lock").c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
   if (lock_ < 0 || ::flock(lock_, LOCK_EX | LOCK_NB) != 0) throw Error("ALREADY_RUNNING", "Another yantrad is using " + home + ".");
+  // Before anybody can find this process, so that a stop during the start is carried out as soon as it is complete.
+  for (int s : {SIGTERM, SIGINT}) loop_.on_signal(s, [this] { loop_.stop(); });
   Log::get().open(home + "/logs/yantrad.log", options_.foreground);
   config_.load(home + "/config.json");
   Log::get().set_level(config_.text("runtime.log_level"));
@@ -79,7 +81,6 @@ Runtime::Runtime(const Options& options) : options_(options) {
     log_error("runtime", "The home folder was moved or deleted. Stopping.", {{"home", options_.home}});
     loop_.stop();
   });
-  for (int s : {SIGTERM, SIGINT}) loop_.on_signal(s, [this] { loop_.stop(); });
 }
 Runtime::~Runtime() {
   if (server_) {
@@ -205,7 +206,7 @@ void Runtime::watch_ports() {
 // --- Methods --------------------------------------------------------------------------------
 
 json Runtime::status() {
-  auto u = Processes::usage(::getpid());
+  auto u = Processes::usage(::getpid(), false);  // drivers and applications are reported one by one
   json devices = devices_->list(), armed = json::array();
   int online = 0;
   for (auto& d : devices) {

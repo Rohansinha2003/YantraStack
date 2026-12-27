@@ -8,7 +8,7 @@ export type Role = "admin" | "operator" | "viewer";
 type Session = Awaited<ReturnType<APIRequestContext["storageState"]>>;
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-const root = fileURLToPath(new URL("../../../", import.meta.url));
+export const root = fileURLToPath(new URL("../../../", import.meta.url));
 
 /** A real YantraStack with the Studio that was built last. Nothing in it is replaced by a stand-in. */
 export class Service {
@@ -28,8 +28,8 @@ export class Service {
   }
   stop = () => new Promise<void>((done) => { this.process.once("exit", () => done()); this.process.stdin!.end(); });
 
-  /** Kills or starts the runtime behind the service, or makes a new one-time code. */
-  async ask(what: "kill-runtime" | "start-runtime" | "code"): Promise<Record<string, string>> {
+  /** Kills or starts the runtime behind the service, makes a new one-time code, or lets a second computer report to this one. */
+  async ask(what: "kill-runtime" | "start-runtime" | "code" | `add-computer ${"watch" | "stop" | "operate"}` | "remove-computer"): Promise<Record<string, string>> {
     this.process.stdin!.write(`${what}\n`);
     return this.next();
   }
@@ -71,7 +71,10 @@ export class Service {
   }
 }
 
+/** Another computer that reports to this one. It has three simulated machines, none of them connected. */
+export interface Member { id: string; name: string; url: string; code: string }
 interface Tools {
+  member: Member;
   /** Who is signed in, or nobody. */
   role: Role | null;
   /** Browser problems that a test causes on purpose. Any other one fails the test. */
@@ -83,6 +86,14 @@ export const test = base.extend<Tools, { service: Service }>({
   baseURL: async ({ service }, use) => use(service.url),
   storageState: async ({ service, role }, use) => use(role ? await service.session(role) : NOBODY),
   expected: async ({}, use) => use([]), // eslint-disable-line no-empty-pattern
+  member: async ({ service }, use) => {
+    const about = await service.ask("add-computer operate"), find = async () => (await service.api("GET", "fleet/nodes")).find((n: { name: string; devices: number }) => n.name === about["name"] && n.devices);
+    await expect.poll(find).toBeTruthy();
+    const { id } = await find();
+    await use({ ...about, id } as Member);
+    await service.ask("remove-computer");
+    await service.api("DELETE", `fleet/nodes/${id}`).catch(() => {}); // it may have left by itself
+  },
   page: async ({ page, expected }, use) => {
     const problems = watch(page);
     await use(page);

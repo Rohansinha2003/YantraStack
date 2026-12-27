@@ -1,5 +1,6 @@
 """Requests in words, seeing, models and secrets, over the API."""
 
+import importlib.util
 import json
 import time
 
@@ -113,7 +114,8 @@ def test_secrets_go_in_and_never_come_out(api, admin):
     claude = lambda: next(p for p in ok(admin.get("/api/v1/ai/providers")) if p["name"] == "claude")  # noqa: E731
     assert not claude()["ready"]
     ok(admin.put("/api/v1/credentials/claude", json={"secret": secret}))
-    assert claude()["ready"] and ok(admin.get("/api/v1/credentials"))[0]["stored"]
+    assert claude()["ready"] is (importlib.util.find_spec("anthropic") is not None), "a key is of no use without the package"
+    assert ok(admin.get("/api/v1/credentials"))[0]["stored"]
     assert secret not in admin.get("/api/v1/credentials").text + admin.get("/api/v1/audit").text
     assert all(secret.encode() not in f.read_bytes() for f in api.home.rglob("*") if f.is_file()), "only stored encrypted"
     with api.state.db.session() as s:

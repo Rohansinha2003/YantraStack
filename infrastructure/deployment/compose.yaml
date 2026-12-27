@@ -1,0 +1,41 @@
+# A hub for a fleet on a server: Studio and the API with TLS on port 443, and PostgreSQL for the history.
+#
+#   export COMPOSE_FILE=infrastructure/docker/compose.yaml:infrastructure/deployment/compose.yaml
+#   cp infrastructure/deployment/hub.env.example .env    # then fill it in
+#   docker compose up --build --detach --wait
+#   docker compose exec yantra yantra users add asha --role admin
+#
+# Robots join it with: yantra fleet join https://NAME --code CODE (docs/fleet.md).
+# Paths are relative to the first file, infrastructure/docker/compose.yaml.
+services:
+  yantra:
+    ports: !override ["${YANTRA_HUB_PORT:-443}:8443"]
+    environment:
+      YANTRA_API_PORT: 8443
+      YANTRA_API_OPTIONS: --tls-cert /run/tls/tls.crt --tls-key /run/tls/tls.key --allow-host ${YANTRA_HUB_NAME:?the name under which robots and people reach the hub} --allow-host yantra
+      YANTRA_VIRTUAL_DEVICES: "no"
+      YANTRA_DATABASE_URL: postgresql+psycopg://yantra:${YANTRA_DATABASE_PASSWORD:?a long password without special characters}@database/yantra
+    volumes:
+      - {type: bind, source: "${YANTRA_TLS_FOLDER:?the folder with tls.crt and tls.key}", target: /run/tls, read_only: true, bind: {create_host_path: false}}
+    networks: [default, database]
+    depends_on:
+      database: {condition: service_healthy}
+
+  database:
+    image: postgres:17-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: yantra
+      POSTGRES_DB: yantra
+      POSTGRES_PASSWORD: ${YANTRA_DATABASE_PASSWORD}
+    volumes: ["history:/var/lib/postgresql/data"]
+    networks: [database]
+    healthcheck: {test: ["CMD", "pg_isready", "--username=yantra"], interval: 10s, timeout: 5s, start_period: 60s, start_interval: 1s}
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+
+networks:
+  database: {internal: true}
+
+volumes:
+  history:

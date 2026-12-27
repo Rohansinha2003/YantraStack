@@ -7,5 +7,6 @@ After=yantra-health.service
 
 [Service]
 Type=oneshot
+Environment=YANTRA_HOME=/var/lib/yantrastack
 ExecStart=/opt/yantrastack/current/python/bin/python -m yantrastack.cli.main system update
 TimeoutStartSec=900

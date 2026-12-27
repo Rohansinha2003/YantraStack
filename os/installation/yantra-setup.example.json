@@ -1,0 +1,15 @@
+{
+  "schema": "yantra.setup/v1",
+  "name": "robot-1",
+  "timezone": "Asia/Kolkata",
+  "network": {
+    "wifi": { "name": "Workshop", "password": "the Wi-Fi password", "country": "IN" }
+  },
+  "account": {
+    "name": "asha",
+    "password": "at least ten characters",
+    "ssh_keys": ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... asha@laptop"]
+  },
+  "reachable": true,
+  "virtual_devices": true
+}

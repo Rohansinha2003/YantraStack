@@ -45,11 +45,13 @@ RESERVED = {"channels", "hz"}
 
 @router.get("/devices", tags=["devices"], response_model=list[DeviceOut])
 async def list_devices(who: Who, shared: Shared) -> Any:
+    """Every registered device with what it offers and how it is."""
     return await shared.edge.call(who, "devices.list")
 
 
 @router.post("/devices", tags=["devices"], response_model=DeviceOut, status_code=201)
 async def add_device(body: NewDevice, who: Admin, shared: Shared) -> Any:
+    """Register a device with a driver. Nothing is connected yet."""
     return await shared.edge.call(who, "devices.add", device=body.id, driver=body.driver, config=body.config, auto_connect=body.auto_connect)
 
 
@@ -61,22 +63,26 @@ async def discover_ports(who: Who, shared: Shared) -> Any:
 
 @router.get("/devices/{device}", tags=["devices"], response_model=DeviceOut)
 async def get_device(device: str, who: Who, shared: Shared) -> Any:
+    """One device with what it offers and how it is."""
     return await shared.edge.call(who, "devices.get", device=device)
 
 
 @router.delete("/devices/{device}", tags=["devices"])
 async def remove_device(device: str, who: Admin, shared: Shared) -> Done:
+    """Forget a device. Its history stays."""
     await shared.edge.call(who, "devices.remove", device=device)
     return Done(done=f"removed {device}")
 
 
 @router.post("/devices/{device}/connect", tags=["devices"], response_model=DeviceOut)
 async def connect_device(device: str, who: Who, shared: Shared) -> Any:
+    """Start its driver and connect. Nothing moves."""
     return await shared.edge.call(who, "devices.connect", device=device)
 
 
 @router.post("/devices/{device}/disconnect", tags=["devices"], response_model=DeviceOut)
 async def disconnect_device(device: str, who: Who, shared: Shared) -> Any:
+    """Stop what runs on it and end its driver."""
     return await shared.edge.call(who, "devices.disconnect", device=device)
 
 
@@ -94,11 +100,13 @@ async def arm_device(device: str, body: Arm, who: Who, shared: Shared) -> Any:
 
 @router.post("/devices/{device}/disarm", tags=["devices"], response_model=DeviceOut)
 async def disarm_device(device: str, who: Who, shared: Shared) -> Any:
+    """End the permission to move at once, and stop what moves. This is not an emergency stop."""
     return await shared.edge.call(who, "devices.disarm", device=device)
 
 
 @router.get("/devices/{device}/state", tags=["devices"])
 async def read_state(device: str, who: Who, shared: Shared, channels: Annotated[str, Query(description="Separated by commas. Everything when empty.")] = "") -> dict[str, Any]:
+    """The present state, measured by the driver now."""
     params = {"channels": channels.split(",")} if channels else {}
     return dict((await shared.edge.call(who, "devices.read", device=device, **params))["channels"])
 
@@ -120,6 +128,7 @@ async def lease_device(device: str, body: Lease, who: Who, shared: Shared) -> An
 
 @router.delete("/devices/{device}/lease", tags=["devices"])
 async def release_device(device: str, who: Who, shared: Shared) -> Any:
+    """Give a reservation back before its time is over."""
     return await shared.edge.call(who, "resources.release", resource=f"{device}/motion")
 
 
@@ -163,7 +172,7 @@ def device_history(device: str, who: Who, shared: Shared, before: int | None = N
     from ..db import page
 
     with shared.db.session() as s:
-        rows, following = page(s, select(SystemEvent).where(SystemEvent.source == device, SystemEvent.topic.like("device.%")), SystemEvent.id, before, limit)
+        rows, following = page(s, select(SystemEvent).join(Node, Node.id == SystemEvent.node_id).where(Node.local.is_(True), SystemEvent.source == device, SystemEvent.topic.like("device.%")), SystemEvent.id, before, limit)
         return {"items": [{"id": r.id, "at": r.at, "topic": r.topic, "severity": r.severity, "source": r.source, "data": r.data} for r in rows], "next": following}
 
 
@@ -181,11 +190,13 @@ def device_readings(device: str, who: Who, shared: Shared, minutes: int = Query(
 
 @router.get("/drivers", tags=["drivers"], response_model=list[DriverOut])
 async def list_drivers(who: Who, shared: Shared) -> Any:
+    """Installed drivers, and why one cannot be used here."""
     return await shared.edge.call(who, "drivers.list")
 
 
 @router.post("/drivers/rescan", tags=["drivers"], response_model=list[DriverOut])
 async def rescan_drivers(who: Admin, shared: Shared) -> Any:
+    """Look for new drivers in the driver folders."""
     return await shared.edge.call(who, "drivers.rescan")
 
 
@@ -206,6 +217,7 @@ def check_driver(name: str, who: Admin, shared: Shared) -> Any:
 
 @router.get("/tasks", tags=["tasks"], response_model=TaskPage)
 async def list_tasks(who: Who, shared: Shared, device: str = "", state: str = "", owner: str = "", active: bool = False, before: str = "", limit: int = Query(50, ge=1, le=500)) -> Any:
+    """Newest first, one page at a time."""
     items = await shared.edge.call(who, "tasks.list", device=device, state=state, owner=owner, active=active, before=before, limit=limit)
     return {"items": items, "next": items[-1]["id"] if len(items) == limit else None}
 
@@ -224,6 +236,7 @@ async def check_task(body: CheckTask, who: Who, shared: Shared) -> Any:
 
 @router.get("/tasks/{task}", tags=["tasks"], response_model=TaskOut)
 async def get_task(task: str, who: Who, shared: Shared) -> Any:
+    """One task with every change of its state."""
     return await shared.edge.call(who, "tasks.get", task=task)
 
 
@@ -241,6 +254,7 @@ async def _confirm(shared: Any, who: Any, device: str, simulation: bool) -> None
 
 @router.post("/tasks/{task}/start", tags=["tasks"], response_model=TaskOut)
 async def start_task(task: str, body: StartTask, who: Who, shared: Shared) -> Any:
+    """Start a task that was created. `simulation` has to say what the machine is, and `basis` can insist on the plan that a person saw."""
     t = await shared.edge.call(who, "tasks.get", task=task)
     await _confirm(shared, who, t["device"], body.simulation)
     if body.issued_at is None and not body.simulation:

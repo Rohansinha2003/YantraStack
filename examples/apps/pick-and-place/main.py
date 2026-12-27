@@ -4,7 +4,7 @@ from yantrastack import App
 
 app = App()
 robot = app.robot()
-task = robot.tasks.pick_and_place(object_id=app.args.get("object", "orange_block"), destination=app.args.get("destination", "shelf_2"))
+task = robot.tasks.pick_and_place(object_id=app.args["object"], destination=app.args["destination"])
 app.on_stop(lambda: task.cancel())
 
 plan = task.plan()

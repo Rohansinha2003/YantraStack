@@ -1,0 +1,7 @@
+# Proposes newer versions as pull requests. Nothing is taken over by itself.
+version: 2
+updates:
+  - {package-ecosystem: github-actions, directory: /, schedule: {interval: monthly}}
+  - {package-ecosystem: npm, directory: /, schedule: {interval: monthly}, groups: {all: {patterns: ["*"]}}}
+  - {package-ecosystem: docker, directory: /infrastructure/docker, schedule: {interval: monthly}}
+  - {package-ecosystem: docker-compose, directories: [/infrastructure/monitoring, /infrastructure/deployment], schedule: {interval: monthly}}

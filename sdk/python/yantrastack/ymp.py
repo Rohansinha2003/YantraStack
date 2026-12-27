@@ -1,4 +1,4 @@
-"""Host side of Yantra Micro Protocol 1. See docs/protocols/yantra-micro.md."""
+"""Host side of Yantra Micro Protocol 1. See docs/yantra-micro.md."""
 
 from __future__ import annotations
 

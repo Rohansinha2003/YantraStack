@@ -8,7 +8,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { useShade } from "@/components/shell/theme";
 import { useUi } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { around, standpoint, type Label, type Poses, type Scene, type Vec3, type View } from "./model.ts";
+import { arrange, around, standpoint, type Label, type Name, type Poses, type Scene, type Spot, type Vec3, type View } from "./model.ts";
 import { Bodies, Lights, UP } from "./parts.tsx";
 
 const FOV = 32;
@@ -72,22 +72,25 @@ function Eye({ scene, poses, view, still }: { scene: Scene; poses: Poses; view: 
 
 /** Writes label positions straight into the page, so that names stay sharp and React is not asked 60 times a second. */
 function Labels({ labels, box, axes }: { labels: Label[]; box: React.RefObject<HTMLDivElement | null>; axes: React.RefObject<SVGSVGElement | null> }) {
-  const { camera, size } = useThree(), v = useMemo(() => new THREE.Vector3(), []), widths = useRef(new Map<string, number>());
+  const { camera, size } = useThree(), v = useMemo(() => new THREE.Vector3(), []), widths = useRef(new Map<string, number>()), spots = useRef(new Map<string, Spot>());
   const ordered = useMemo(() => [...labels].sort((a, b) => Number(b.strong ?? false) - Number(a.strong ?? false)), [labels]);
   useFrame(() => {
-    const taken: [x: number, y: number, half: number][] = [];
+    const names: Name[] = [], elements = new Map<string, HTMLElement>();
     for (const l of ordered) {
       const el = box.current?.querySelector<HTMLElement>(`[data-label="${CSS.escape(l.id)}"]`), at = typeof l.at === "function" ? l.at() : l.at;
       if (!el) continue;
-      if (at) v.set(...at).project(camera);
-      const half = (widths.current.get(l.text) ?? widths.current.set(l.text, el.offsetWidth).get(l.text)!) / 2 + 2, x = ((v.x + 1) / 2) * size.width, y = ((1 - v.y) / 2) * size.height - 6;
-      // A name that would cover another one moves up a little. Without room it is left out until the view changes.
-      const free = [0, 22, 44].find((up) => taken.every(([tx, ty, th]) => Math.abs(tx - x) > th + half || Math.abs(ty - (y - up)) > 21));
-      const shown = at && v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02 && free !== undefined;
-      el.style.opacity = shown ? "1" : "0";
-      if (!shown) continue;
-      taken.push([x, y - free, half]);
-      el.style.transform = `translate(-50%, -100%) translate(${x}px, ${y - free}px)`;
+      elements.set(l.id, el);
+      if (!at || v.set(...at).project(camera).z >= 1 || Math.abs(v.x) >= 1.02 || Math.abs(v.y) >= 1.02) continue;
+      const half = (widths.current.get(l.text) ?? widths.current.set(l.text, el.offsetWidth).get(l.text)!) / 2 + 2, x = ((v.x + 1) / 2) * size.width, top = ((1 - v.y) / 2) * size.height - 6, low = l.below?.();
+      names.push({ id: l.id, x, top, half, bottom: low && ((1 - v.set(...low).project(camera).y) / 2) * size.height });
+    }
+    spots.current = arrange(names, spots.current);
+    for (const [id, el] of elements) {
+      const spot = spots.current.get(id);
+      el.style.opacity = spot ? "1" : "0";
+      if (!spot) continue;
+      el.style.transform = `translate(-50%, -100%) translate(${spot.x}px, ${spot.y}px)`;
+      el.style.setProperty("--line", `${spot.line}px`);
     }
     axes.current?.querySelectorAll<SVGGElement>("[data-axis]").forEach((g) => {
       const axis = Number(g.dataset["axis"]);
@@ -130,7 +133,7 @@ export default function Viewport({ scene, poses, simulated, view = HOME, labels 
         <Labels labels={labels} box={box} axes={axes} />
       </Canvas>
       <div ref={box} className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-        {labels.map((l) => <span key={l.id} data-label={l.id} className={cn("absolute top-0 left-0 rounded-sm px-1.5 py-0.5 text-xs whitespace-nowrap opacity-0 will-change-transform", l.strong ? "bg-accent text-white" : "bg-surface/85 text-ink-2 ring-1 ring-line")}>{l.text}</span>)}
+        {labels.map((l) => <span key={l.id} data-label={l.id} className={cn("absolute top-0 left-0 rounded-sm px-1.5 py-0.5 text-xs whitespace-nowrap opacity-0 will-change-transform after:absolute after:top-full after:left-1/2 after:h-(--line) after:w-px after:bg-ink-3", l.strong ? "bg-accent text-white" : "bg-surface/85 text-ink-2 ring-1 ring-line")}>{l.text}</span>)}
       </div>
       <svg ref={axes} viewBox="-32 -32 64 64" className="pointer-events-none absolute bottom-3 left-3 size-16 font-mono text-[10px]" aria-hidden>
         {(["#dc3c3d", "#0aac23", "#5b7dff"] as const).map((color, i) => <g key={color} data-axis={i}><line x1="0" y1="0" x2="0" y2="0" stroke={color} strokeWidth="1.75" strokeLinecap="round" /><text textAnchor="middle" dominantBaseline="central" className="fill-ink-2">{"xyz"[i]}</text></g>)}

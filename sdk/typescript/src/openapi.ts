@@ -31,7 +31,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List models */
+        /**
+         * List models
+         * @description Models on this computer, with their purpose, origin and measurements.
+         */
         get: operations["list_models"];
         put?: never;
         /**
@@ -75,7 +78,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove model */
+        /**
+         * Remove model
+         * @description Only models that somebody added can be removed.
+         */
         delete: operations["remove_model"];
         options?: never;
         head?: never;
@@ -89,7 +95,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List proposals */
+        /**
+         * List proposals
+         * @description Requests in words and what became of them, newest first.
+         */
         get: operations["list_proposals"];
         put?: never;
         /**
@@ -110,7 +119,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get proposal */
+        /**
+         * Get proposal
+         * @description One proposal with its steps, checks, rehearsal and report.
+         */
         get: operations["get_proposal"];
         put?: never;
         post?: never;
@@ -129,7 +141,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reject proposal */
+        /**
+         * Reject proposal
+         * @description Decide against a proposal. Nothing moves.
+         */
         post: operations["reject_proposal"];
         delete?: never;
         options?: never;
@@ -204,9 +219,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get AI settings */
+        /**
+         * Get AI settings
+         * @description Who interprets requests in words, and with which model.
+         */
         get: operations["get_ai_settings"];
-        /** Change AI settings */
+        /**
+         * Change AI settings
+         * @description A model server must be in this network. Interpreters outside this computer only get what `GET /ai/providers` says.
+         */
         put: operations["change_ai_settings"];
         post?: never;
         delete?: never;
@@ -242,7 +263,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List apps */
+        /**
+         * List apps
+         * @description Installed applications and whether they run.
+         */
         get: operations["list_apps"];
         put?: never;
         post?: never;
@@ -299,11 +323,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get app */
+        /**
+         * Get app
+         * @description One application with its last runs and its installed versions.
+         */
         get: operations["get_app"];
         put?: never;
         post?: never;
-        /** Uninstall app */
+        /**
+         * Uninstall app
+         * @description Its data stays on this computer unless `delete_data` is given.
+         */
         delete: operations["uninstall_app"];
         options?: never;
         head?: never;
@@ -319,7 +349,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Install app */
+        /**
+         * Install app
+         * @description Install a version from the registry of this computer, with the permissions that its manifest asks for.
+         */
         post: operations["install_app"];
         delete?: never;
         options?: never;
@@ -334,7 +367,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** App logs */
+        /**
+         * App logs
+         * @description The newest lines that the application wrote.
+         */
         get: operations["app_logs"];
         put?: never;
         post?: never;
@@ -373,7 +409,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start app */
+        /**
+         * Start app
+         * @description Connect the device and start the application in its sandbox.
+         */
         post: operations["start_app"];
         delete?: never;
         options?: never;
@@ -390,7 +429,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Stop app */
+        /**
+         * Stop app
+         * @description Ask the application to end. What it started is cancelled.
+         */
         post: operations["stop_app"];
         delete?: never;
         options?: never;
@@ -407,7 +449,7 @@ export interface paths {
         };
         /**
          * List audit
-         * @description Who did what: settings, arming, users, installations.
+         * @description Who did what on this computer: settings, arming, users, installations.
          */
         get: operations["list_audit"];
         put?: never;
@@ -467,7 +509,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Logout */
+        /**
+         * Logout
+         * @description End this session.
+         */
         post: operations["logout"];
         delete?: never;
         options?: never;
@@ -482,7 +527,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Me */
+        /**
+         * Me
+         * @description Who is signed in, and with which role.
+         */
         get: operations["me"];
         put?: never;
         post?: never;
@@ -546,7 +594,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Revoke token */
+        /**
+         * Revoke token
+         * @description End one of your sessions, or make one of your API tokens invalid.
+         */
         delete: operations["revoke_token"];
         options?: never;
         head?: never;
@@ -607,7 +658,10 @@ export interface paths {
          */
         put: operations["store_credential"];
         post?: never;
-        /** Delete credential */
+        /**
+         * Delete credential
+         * @description The service that needed it cannot be used until there is a new one.
+         */
         delete: operations["delete_credential"];
         options?: never;
         head?: never;
@@ -621,10 +675,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List devices */
+        /**
+         * List devices
+         * @description Every registered device with what it offers and how it is.
+         */
         get: operations["list_devices"];
         put?: never;
-        /** Add device */
+        /**
+         * Add device
+         * @description Register a device with a driver. Nothing is connected yet.
+         */
         post: operations["add_device"];
         delete?: never;
         options?: never;
@@ -659,11 +719,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get device */
+        /**
+         * Get device
+         * @description One device with what it offers and how it is.
+         */
         get: operations["get_device"];
         put?: never;
         post?: never;
-        /** Remove device */
+        /**
+         * Remove device
+         * @description Forget a device. Its history stays.
+         */
         delete: operations["remove_device"];
         options?: never;
         head?: never;
@@ -719,7 +785,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Connect device */
+        /**
+         * Connect device
+         * @description Start its driver and connect. Nothing moves.
+         */
         post: operations["connect_device"];
         delete?: never;
         options?: never;
@@ -756,7 +825,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Disarm device */
+        /**
+         * Disarm device
+         * @description End the permission to move at once, and stop what moves. This is not an emergency stop.
+         */
         post: operations["disarm_device"];
         delete?: never;
         options?: never;
@@ -773,7 +845,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Disconnect device */
+        /**
+         * Disconnect device
+         * @description Stop what runs on it and end its driver.
+         */
         post: operations["disconnect_device"];
         delete?: never;
         options?: never;
@@ -835,7 +910,10 @@ export interface paths {
          * @description Reserve the device, so that nobody else can move it between your tasks.
          */
         post: operations["lease_device"];
-        /** Release device */
+        /**
+         * Release device
+         * @description Give a reservation back before its time is over.
+         */
         delete: operations["release_device"];
         options?: never;
         head?: never;
@@ -889,7 +967,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read state */
+        /**
+         * Read state
+         * @description The present state, measured by the driver now.
+         */
         get: operations["read_state"];
         put?: never;
         post?: never;
@@ -906,7 +987,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List drivers */
+        /**
+         * List drivers
+         * @description Installed drivers, and why one cannot be used here.
+         */
         get: operations["list_drivers"];
         put?: never;
         post?: never;
@@ -925,7 +1009,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rescan drivers */
+        /**
+         * Rescan drivers
+         * @description Look for new drivers in the driver folders.
+         */
         post: operations["rescan_drivers"];
         delete?: never;
         options?: never;
@@ -960,7 +1047,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List events */
+        /**
+         * List events
+         * @description What happened on this computer. Events of other computers are found under `fleet`.
+         */
         get: operations["list_events"];
         put?: never;
         post?: never;
@@ -1004,6 +1094,214 @@ export interface paths {
          * @description Keep a signed .yfw file. Send the file as the body of the request. This does not touch any board.
          */
         post: operations["upload_firmware"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get fleet
+         * @description Which fleet this computer belongs to, and how others recognise it.
+         */
+        get: operations["get_fleet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create fleet code
+         * @description A code with which one computer can join within 15 minutes.
+         */
+        post: operations["create_fleet_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Collect fleet commands
+         * @description Hands every command out once. Waits for one if there is none yet.
+         */
+        post: operations["collect_fleet_commands"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join fleet
+         * @description With a code that a person got from this fleet.
+         */
+        post: operations["join_fleet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Member leaves
+         * @description Sent by a computer that no longer wants to report here.
+         */
+        post: operations["member_leaves"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/membership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Permit fleet
+         * @description What the fleet may do on this computer.
+         */
+        put: operations["permit_fleet"];
+        post?: never;
+        /**
+         * Leave fleet
+         * @description Stop reporting to the hub. It works without the hub, too.
+         */
+        delete: operations["leave_fleet"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List nodes
+         * @description The computers of this fleet, and when each was last heard.
+         */
+        get: operations["list_nodes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/nodes/{node}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get node
+         * @description The last reported state of a computer, and its newest tasks, events and commands.
+         */
+        get: operations["get_node"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove node
+         * @description The computer is no longer accepted. What it reported stays in the history.
+         */
+        delete: operations["remove_node"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/nodes/{node}/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send fleet command
+         * @description Ask a computer to do something its owner allows. It collects the command itself, usually at once. This is not an emergency stop.
+         */
+        post: operations["send_fleet_command"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report to fleet
+         * @description What is new on a member. The reply says up to where its journal has arrived.
+         */
+        post: operations["report_to_fleet"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1078,7 +1376,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set preference */
+        /**
+         * Set preference
+         * @description Remember something for you.
+         */
         put: operations["set_preference"];
         post?: never;
         delete?: never;
@@ -1114,7 +1415,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List settings */
+        /**
+         * List settings
+         * @description Settings of the runtime with value, default, limits and meaning.
+         */
         get: operations["list_settings"];
         put?: never;
         post?: never;
@@ -1132,7 +1436,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Change setting */
+        /**
+         * Change setting
+         * @description `restart_required` in the list says whether it takes effect at the next start.
+         */
         put: operations["change_setting"];
         post?: never;
         delete?: never;
@@ -1148,7 +1455,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get system */
+        /**
+         * Get system
+         * @description Versions, the load of this computer, and whether the runtime and the database work.
+         */
         get: operations["get_system"];
         put?: never;
         post?: never;
@@ -1165,10 +1475,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List backups */
+        /**
+         * List backups
+         * @description Backups on this computer, newest first.
+         */
         get: operations["list_backups"];
         put?: never;
-        /** Create backup */
+        /**
+         * Create backup
+         * @description Settings, history, applications and their data in one file, without keys and tokens. The runtime may keep running.
+         */
         post: operations["create_backup"];
         delete?: never;
         options?: never;
@@ -1183,11 +1499,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Download backup */
+        /**
+         * Download backup
+         * @description The file itself.
+         */
         get: operations["download_backup"];
         put?: never;
         post?: never;
-        /** Delete backup */
+        /**
+         * Delete backup
+         * @description This cannot be undone.
+         */
         delete: operations["delete_backup"];
         options?: never;
         head?: never;
@@ -1221,7 +1543,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Run doctor */
+        /**
+         * Run doctor
+         * @description Checks of the installation, each with a result and a message.
+         */
         get: operations["run_doctor"];
         put?: never;
         post?: never;
@@ -1386,7 +1711,8 @@ export interface paths {
         put?: never;
         /**
          * Install update
-         * @description Upload a signed release (.yup). It is used after the next restart.
+         * @description Upload a signed release (.yup). On a computer that YantraStack manages, it is installed, started and checked at once,
+         *     and undone if it does not work. Otherwise it is used after the next restart.
          */
         post: operations["install_update"];
         delete?: never;
@@ -1404,7 +1730,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Roll back update */
+        /**
+         * Roll back update
+         * @description Go back to the release before.
+         */
         post: operations["roll_back_update"];
         delete?: never;
         options?: never;
@@ -1419,7 +1748,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List tasks */
+        /**
+         * List tasks
+         * @description Newest first, one page at a time.
+         */
         get: operations["list_tasks"];
         put?: never;
         /**
@@ -1480,7 +1812,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get task */
+        /**
+         * Get task
+         * @description One task with every change of its state.
+         */
         get: operations["get_task"];
         put?: never;
         post?: never;
@@ -1519,7 +1854,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start task */
+        /**
+         * Start task
+         * @description Start a task that was created. `simulation` has to say what the machine is, and `basis` can insist on the plan that a person saw.
+         */
         post: operations["start_task"];
         delete?: never;
         options?: never;
@@ -1574,10 +1912,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List users */
+        /**
+         * List users
+         * @description Everyone who may sign in, with role and last sign-in.
+         */
         get: operations["list_users"];
         put?: never;
-        /** Add user */
+        /**
+         * Add user
+         * @description Name, password and role: viewer, operator or admin.
+         */
         post: operations["add_user"];
         delete?: never;
         options?: never;
@@ -1595,7 +1939,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove user */
+        /**
+         * Remove user
+         * @description Ends the user's sessions and tokens. The last administrator cannot be removed.
+         */
         delete: operations["remove_user"];
         options?: never;
         head?: never;
@@ -1924,6 +2271,55 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** CollectCommands */
+        CollectCommands: {
+            /**
+             * Results
+             * @default []
+             */
+            results?: components["schemas"]["CommandResult"][];
+            /**
+             * Wait S
+             * @default 0
+             */
+            wait_s?: number;
+        };
+        /** CollectedCommand */
+        CollectedCommand: {
+            /** By */
+            by: string;
+            /** Expires At */
+            expires_at: number;
+            /** Id */
+            id: string;
+            /** Method */
+            method: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+        };
+        /** CollectedCommands */
+        CollectedCommands: {
+            /** Commands */
+            commands: components["schemas"]["CollectedCommand"][];
+            /** Now */
+            now: number;
+        };
+        /** CommandResult */
+        CommandResult: {
+            /** Id */
+            id: string;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            };
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "done" | "refused" | "expired";
+        };
         /**
          * Commissioning
          * @description Statements by a person who has checked the machine. All of them are needed.
@@ -2153,6 +2549,146 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** FleetCode */
+        FleetCode: {
+            /** Code */
+            code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** FleetCommandIn */
+        FleetCommandIn: {
+            /**
+             * Lasts S
+             * @description If the computer cannot be reached within this time, it is never carried out.
+             * @default 15
+             */
+            lasts_s?: number;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "stop_all" | "tasks.cancel" | "tasks.run" | "apps.start" | "apps.stop" | "devices.connect" | "devices.disconnect" | "devices.disarm";
+            /**
+             * Params
+             * @default {}
+             */
+            params?: {
+                [key: string]: unknown;
+            };
+        };
+        /** FleetCommandOut */
+        FleetCommandOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: string;
+            /** Method */
+            method: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Requested By */
+            requested_by: string;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * State
+             * @description 'unanswered': it was handed over, and nobody knows whether it was carried out.
+             * @enum {string}
+             */
+            state: "waiting" | "delivered" | "done" | "refused" | "expired" | "unanswered";
+        };
+        /** FleetOut */
+        FleetOut: {
+            /**
+             * Certificate
+             * @description SHA-256 of the certificate of this service. A computer that joins checks it.
+             */
+            certificate: string | null;
+            membership: components["schemas"]["Membership"] | null;
+            /**
+             * Reachable
+             * @description False if this service only listens for this computer itself.
+             */
+            reachable: boolean;
+        };
+        /** FleetReport */
+        FleetReport: {
+            /**
+             * Allow
+             * @enum {string}
+             */
+            allow: "watch" | "stop" | "operate";
+            /**
+             * Apps
+             * @description As from `apps`. Only when something changed.
+             */
+            apps?: {
+                [key: string]: unknown;
+            }[] | null;
+            /**
+             * Audit
+             * @default []
+             */
+            audit?: components["schemas"]["ReportedAudit"][];
+            /**
+             * Devices
+             * @description As from `devices`. Only when something changed.
+             */
+            devices?: {
+                [key: string]: unknown;
+            }[] | null;
+            /**
+             * Drivers
+             * @description As from `drivers`. Only when something changed.
+             */
+            drivers?: {
+                [key: string]: unknown;
+            }[] | null;
+            /**
+             * Events
+             * @default []
+             */
+            events?: components["schemas"]["ReportedEvent"][];
+            /** Platform */
+            platform: string;
+            /**
+             * Problem
+             * @default
+             */
+            problem?: string;
+            status?: components["schemas"]["ReportedStatus"] | null;
+            /**
+             * Tasks
+             * @description As from `tasks`: those that began, changed or ended.
+             * @default []
+             */
+            tasks?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Telemetry
+             * @default []
+             */
+            telemetry?: components["schemas"]["Measurement"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2218,6 +2754,63 @@ export interface components {
             /** Up */
             up: boolean;
         };
+        /**
+         * JoinFleet
+         * @description Sent by a computer that wants to be part of this fleet.
+         */
+        JoinFleet: {
+            /**
+             * Allow
+             * @description What its owner lets the fleet do there.
+             * @default stop
+             * @enum {string}
+             */
+            allow?: "watch" | "stop" | "operate";
+            /**
+             * Code
+             * @description Shown once, in Studio under Fleet or by `yantra fleet code`.
+             */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Platform
+             * @default
+             */
+            platform?: string;
+            /**
+             * Public Key
+             * @description Ed25519, base64. Every later request is signed with its private half.
+             */
+            public_key: string;
+            /**
+             * Version
+             * @default
+             */
+            version?: string;
+        };
+        /** Joined */
+        Joined: {
+            /** Hub */
+            hub: string;
+            /** Node */
+            node: string;
+            /** Now */
+            now: number;
+        };
+        /** LastUpdate */
+        LastUpdate: {
+            /** At */
+            at: number;
+            /** Error */
+            error: string | null;
+            /** Now */
+            now: string | null;
+            /** Ok */
+            ok: boolean;
+            /** Version */
+            version: string | null;
+        };
         /** Lease */
         Lease: {
             /**
@@ -2244,6 +2837,41 @@ export interface components {
              * @enum {string}
              */
             role: "viewer" | "operator" | "admin";
+        };
+        /** Measurement */
+        Measurement: {
+            /** At */
+            at: number;
+            /** Metric */
+            metric: string;
+            /** Value */
+            value: number;
+        };
+        /**
+         * Membership
+         * @description What this computer reports to, if it is a member of another computer's fleet.
+         */
+        Membership: {
+            /**
+             * Allow
+             * @enum {string}
+             */
+            allow: "watch" | "stop" | "operate";
+            /** Connected */
+            connected: boolean;
+            /** Hub */
+            hub: string;
+            /** Hub Name */
+            hub_name: string;
+            /** Last Contact At */
+            last_contact_at: number | null;
+            /** Message */
+            message: string;
+            /**
+             * Name
+             * @description The name of this computer in that fleet.
+             */
+            name: string;
         };
         /** ModelOut */
         ModelOut: {
@@ -2404,6 +3032,159 @@ export interface components {
              */
             role?: "viewer" | "operator" | "admin";
         };
+        /** NodeApp */
+        NodeApp: {
+            /** Name */
+            name: string;
+            /** State */
+            state: string;
+            /** Title */
+            title: string;
+            /** Version */
+            version: string;
+        };
+        /** NodeDetail */
+        NodeDetail: {
+            /** Apps */
+            apps: components["schemas"]["NodeApp"][];
+            /** Commands */
+            commands: components["schemas"]["FleetCommandOut"][];
+            computer: components["schemas"]["NodeOut"];
+            /** Devices */
+            devices: components["schemas"]["NodeDevice"][];
+            /** Events */
+            events: components["schemas"]["EventOut"][];
+            /** Measurements */
+            measurements: {
+                [key: string]: number;
+            };
+            /** Tasks */
+            tasks: components["schemas"]["NodeTask"][];
+        };
+        /** NodeDevice */
+        NodeDevice: {
+            /** Armed Until */
+            armed_until: string | null;
+            /** Capabilities */
+            capabilities: components["schemas"]["Capability"][];
+            /** Driver */
+            driver: string;
+            /** Health */
+            health: string;
+            /** Id */
+            id: string;
+            /** Link */
+            link: string;
+            /** Manufacturer */
+            manufacturer: string;
+            /** Model */
+            model: string;
+            /** Simulated */
+            simulated: boolean;
+        };
+        /** NodeOut */
+        NodeOut: {
+            /**
+             * Allow
+             * @enum {string}
+             */
+            allow: "watch" | "stop" | "operate";
+            /**
+             * Enrolled At
+             * Format: date-time
+             */
+            enrolled_at: string;
+            /** Id */
+            id: string;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Local */
+            local: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Online
+             * @description It reported within the last 20 seconds.
+             */
+            online: boolean;
+            /** Platform */
+            platform: string;
+            /** Problem */
+            problem: string;
+            /** Version */
+            version: string;
+        };
+        /** NodeSummary */
+        NodeSummary: {
+            /** Active Tasks */
+            active_tasks: number;
+            /**
+             * Allow
+             * @enum {string}
+             */
+            allow: "watch" | "stop" | "operate";
+            /** Armed */
+            armed: number;
+            /** Devices */
+            devices: number;
+            /**
+             * Enrolled At
+             * Format: date-time
+             */
+            enrolled_at: string;
+            /** Faulted */
+            faulted: number;
+            /**
+             * Hardware
+             * @description Devices that are not simulated.
+             */
+            hardware: number;
+            /** Id */
+            id: string;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Local */
+            local: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Online
+             * @description It reported within the last 20 seconds.
+             */
+            online: boolean;
+            /** Online Devices */
+            online_devices: number;
+            /** Platform */
+            platform: string;
+            /** Problem */
+            problem: string;
+            /** Version */
+            version: string;
+        };
+        /** NodeTask */
+        NodeTask: {
+            /** Capability */
+            capability: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Device */
+            device: string;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: string;
+            /** Owner */
+            owner: string;
+            /** Simulated */
+            simulated: boolean;
+            /** State */
+            state: string;
+        };
         /** Online */
         Online: {
             /** Online */
@@ -2471,6 +3252,14 @@ export interface components {
             unit: string | null;
         } & {
             [key: string]: unknown;
+        };
+        /** Permit */
+        Permit: {
+            /**
+             * Allow
+             * @enum {string}
+             */
+            allow: "watch" | "stop" | "operate";
         };
         /**
          * PlanOut
@@ -2618,6 +3407,49 @@ export interface components {
             unit: string;
             /** Value */
             value: unknown;
+        };
+        /** ReportedAudit */
+        ReportedAudit: {
+            /** Action */
+            action: string;
+            /** Actor */
+            actor: string;
+            /** At */
+            at: number;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: number;
+            /** Outcome */
+            outcome: string;
+            /** Target */
+            target: string;
+        };
+        /** ReportedEvent */
+        ReportedEvent: {
+            /** At */
+            at: number;
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: number;
+            /** Severity */
+            severity: string;
+            /** Source */
+            source: string;
+            /** Topic */
+            topic: string;
+        };
+        /** ReportedStatus */
+        ReportedStatus: {
+            /** Version */
+            version: string;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * Requires
@@ -2984,6 +3816,15 @@ export interface components {
              */
             name: "history" | "logs" | "applications" | "models" | "backups" | "other";
         };
+        /** Synced */
+        Synced: {
+            /** Audit Cursor */
+            audit_cursor: number;
+            /** Event Cursor */
+            event_cursor: number;
+            /** Now */
+            now: number;
+        };
         /** SystemOut */
         SystemOut: {
             database: components["schemas"]["DatabaseState"];
@@ -3154,16 +3995,33 @@ export interface components {
             /** To State */
             to_state: string;
         };
+        /** UpdateStarted */
+        UpdateStarted: {
+            /** Previous */
+            previous: string | null;
+            /** Version */
+            version: string | null;
+            /** Working */
+            working: boolean;
+        };
         /** UpdatesOut */
         UpdatesOut: {
             /** Current */
             current: string | null;
+            last: components["schemas"]["LastUpdate"] | null;
+            /** Managed */
+            managed: boolean;
             /** Previous */
             previous: string | null;
             /** Source Checkout */
             source_checkout: boolean;
             /** Version */
             version: string;
+            /**
+             * Working
+             * @default false
+             */
+            working: boolean;
         };
         /** UserOut */
         UserOut: {
@@ -5010,6 +5868,335 @@ export interface operations {
             };
         };
     };
+    get_fleet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetOut"];
+                };
+            };
+        };
+    };
+    create_fleet_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetCode"];
+                };
+            };
+        };
+    };
+    collect_fleet_commands: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectCommands"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectedCommands"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    join_fleet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinFleet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Joined"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    member_leaves: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+        };
+    };
+    permit_fleet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Permit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Membership"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_fleet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+        };
+    };
+    list_nodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeSummary"][];
+                };
+            };
+        };
+    };
+    get_node: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_node: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_fleet_command: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetCommandIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetCommandOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_to_fleet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Synced"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_logs: {
         parameters: {
             query?: {
@@ -5574,9 +6761,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["UpdateStarted"];
                 };
             };
         };
@@ -5596,9 +6781,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["UpdateStarted"];
                 };
             };
         };

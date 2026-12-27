@@ -63,6 +63,21 @@ def test_install_and_go_back(place, update):
     assert sorted(p.name for p in (place / "releases").iterdir()) == ["0.4.0", "0.5.0"], "older releases are removed"
 
 
+def test_whoever_checks_a_new_release_can_go_back_until_then(place, update):
+    """On a robot, the release is only kept after everything has started with it. See os/recovery/guard."""
+    def releases():
+        return sorted(p.name for p in (place / "releases").iterdir())
+    install(update("0.4.0"), place)
+    seen = []
+    install(update("0.5.0"), place, before_switch=lambda: seen.append(updates.state(place)))
+    assert seen == [{"current": "0.4.0", "previous": "0.3.0"}], "until now nothing has changed, so a power cut does no harm"
+    assert releases() == ["0.3.0", "0.4.0", "0.5.0"]
+    updates.tidy(place)
+    assert releases() == ["0.4.0", "0.5.0"]
+    updates.rollback(place, before_switch=lambda: seen.append(updates.state(place)))
+    assert seen[1] == {"current": "0.5.0", "previous": "0.4.0"} and updates.state(place) == {"current": "0.4.0", "previous": "0.5.0"}
+
+
 def test_what_is_refused_changes_nothing(place, update, tmp_path):
     packaging.create_key("developer", tmp_path / "home")
     with raises("UNTRUSTED_PUBLISHER"):  # may sign applications, not the system
@@ -101,6 +116,22 @@ def test_a_release_that_does_not_work_is_removed(place, update):
         install(update("0.4.0", extra=[("../../outside", b"x")]), place)
     assert not (place / "releases/0.4.0").exists() and not (place.parent / "outside").exists()
     assert updates.state(place) == {"current": "0.3.0", "previous": None}
+
+
+def test_an_unfinished_release_is_not_one_to_go_back_to(place, update):
+    """0.4.0 was taken back, and the power fails while it is installed for the second time."""
+    install(update("0.4.0"), place)
+    updates.rollback(place)
+    assert updates.state(place) == {"current": "0.3.0", "previous": "0.4.0"}
+
+    def power_cut(release):
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        updates.install(update("0.4.0"), base=place, prepare_release=power_cut)
+    assert (place / "releases/0.4.0").exists() and updates.state(place) == {"current": "0.3.0", "previous": None}
+    install(update("0.4.0"), place)
+    assert updates.state(place) == {"current": "0.4.0", "previous": "0.3.0"}
 
 
 def test_a_source_checkout_is_updated_with_git():

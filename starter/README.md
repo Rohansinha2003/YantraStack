@@ -1,6 +1,6 @@
 # YantraStack starter
 
-YantraStack explores one question. Can the same application ask two machines to do a job and learn why one cannot do it? This starter gives you a command line, a small task format, two simulated robot mechanisms, a simulated sensor and optional Arduino identification and sensor exercises. See [ROADMAP.md](ROADMAP.md) for the path to a Linux image, ROS 2 and larger robots.
+YantraStack explores one question. Can the same application ask two machines to do a job and learn why one cannot do it? This starter gives you a command line, a small task format, two simulated robot mechanisms, a simulated sensor and optional Arduino identification and sensor exercises. See [ROADMAP.md](../ROADMAP.md) for the path to a Linux image, ROS 2 and larger robots.
 
 **Scope** — This is a local prototype. It has no OS image, ROS installation, physical motion driver, collision checking, load model, safety controller, network service or cloud dependency. The only physical operations it implements are blinking the built-in LED and reading the chip's own temperature sensor on a bare Arduino Uno R3 with the supplied sketch. No real robot or board is required for the main demo.
 
@@ -123,4 +123,4 @@ The desktop test compiles the sketch against a small substitute for Arduino APIs
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](../LICENSE).

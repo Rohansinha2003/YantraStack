@@ -265,12 +265,21 @@ class Access:
     def create_code(self) -> str:
         """For whoever can already run commands as the owner of this computer's YantraStack folder."""
         with self.db.session() as s:
-            owner = s.scalar(select(User).where(User.role == "admin", User.disabled.is_(False)).order_by(User.created_at).limit(1))
-            if owner is None:
-                owner = User(organization=self.organization(s), name="owner", password_hash=None, role="admin")
-                s.add(owner)
-                s.flush()
-            return self._open(s, owner, "code", "yantra studio", CODE_LIFE)[0]
+            return self._open(s, self._owner(s), "code", "yantra studio", CODE_LIFE)[0]
+
+    def owner(self) -> Identity:
+        with self.db.session() as s:
+            user = self._owner(s)
+            return Identity(user.name, user.role, "local", "", user.id, user.organization_id)
+
+    def _owner(self, s: Session) -> User:
+        """The first administrator, or an account without a password until there is one."""
+        owner = s.scalar(select(User).where(User.role == "admin", User.disabled.is_(False)).order_by(User.created_at).limit(1))
+        if owner is None:
+            owner = User(organization=self.organization(s), name="owner", password_hash=None, role="admin")
+            s.add(owner)
+            s.flush()
+        return owner
 
     def create_token(self, who: Identity, label: str, role: str, days: int) -> tuple[str, dict[str, Any]]:
         if role not in ROLES:
@@ -332,22 +341,37 @@ def describe(user: User) -> dict[str, Any]:
 
 # --- For the command line, which runs as the owner of the folder ---
 
-def _local(home: Path) -> Access:
+def local_access(home: Path) -> Access:
+    home.mkdir(parents=True, exist_ok=True, mode=0o700)  # people may be added before the first start
     db = Database(default_url(home))
-    db.upgrade()
+    try:
+        db.upgrade()
+    except SQLAlchemyError as exc:
+        db.close()
+        raise AccessError("DATABASE_UNAVAILABLE", f"The database cannot be used: {str(exc.__cause__ or exc).splitlines()[0]}") from None
     return Access(db)
 
 
 def create_login_code(home: Path) -> str:
-    access = _local(home)
+    access = local_access(home)
     try:
         return access.create_code()
     finally:
         access.db.close()
 
 
+def create_token(home: Path, label: str, role: str, days: int) -> dict[str, Any]:
+    """For a script or a monitoring system. The token belongs to the owner, who can see and end it in Studio."""
+    access = local_access(home)
+    try:
+        token, about = access.create_token(access.owner(), label, role, days)
+        return {**about, "days": days, "token": token}
+    finally:
+        access.db.close()
+
+
 def add_user(home: Path, name: str, password: str, role: str) -> dict[str, Any]:
-    access = _local(home)
+    access = local_access(home)
     try:
         return _plain(access.add_user(name, password, role))
     finally:
@@ -355,7 +379,7 @@ def add_user(home: Path, name: str, password: str, role: str) -> dict[str, Any]:
 
 
 def remove_user(home: Path, name: str) -> None:
-    access = _local(home)
+    access = local_access(home)
     try:
         access.remove_user(name)
     finally:
@@ -363,7 +387,7 @@ def remove_user(home: Path, name: str) -> None:
 
 
 def list_users(home: Path) -> list[dict[str, Any]]:
-    access = _local(home)
+    access = local_access(home)
     try:
         return [_plain(u) for u in access.users()]
     finally:

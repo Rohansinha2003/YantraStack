@@ -1,0 +1,51 @@
+# What a person should hear about. Tested by alerts.test.yml.
+groups:
+  - name: yantrastack
+    rules:
+      - alert: ServiceUnreachable
+        expr: up{job!="prometheus"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "{{ $labels.robot }} does not answer", description: "The API of {{ $labels.instance }} has not answered for a minute. The robot itself may go on working without it."}
+      - alert: RuntimeDown
+        expr: yantra_runtime_up == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "The runtime of {{ $labels.robot }} does not run", description: "No task can start, and nothing watches the devices. See: yantra doctor"}
+      - alert: RuntimeRestarted
+        expr: yantra_runtime_uptime_seconds < 300 and yantra_runtime_uptime_seconds offset 5m > 300
+        labels: {severity: warning}
+        annotations: {summary: "The runtime of {{ $labels.robot }} has started again", description: "Tasks that were running have ended and are not repeated. See: yantra logs"}
+      - alert: DeviceLost
+        expr: yantra_device_fault{simulated="false"} == 1
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "{{ $labels.device }} on {{ $labels.robot }} is lost", description: "It was not disconnected by anyone, and connecting again has not worked for two minutes. See: yantra devices show {{ $labels.device }}"}
+      - alert: TasksFaulted
+        expr: sum by (robot) (yantra_tasks_finished_last_hour{state="faulted", simulated="false"}) > 0
+        labels: {severity: critical}
+        annotations: {summary: "{{ $labels.robot }} lost control during a task", description: "Look at the machine before anything else is started. Studio shows the task under Tasks."}
+      - alert: HistoryNotWritten
+        expr: yantra_database_up == 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "{{ $labels.robot }} cannot write its history", description: "Robots go on working. The database has to be reachable again before the local journal forgets."}
+      - alert: DiskAlmostFull
+        expr: yantra_host_disk_free_bytes / yantra_host_disk_total_bytes < 0.1
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "{{ $labels.robot }} has {{ $value | humanizePercentage }} of its disk left"}
+      - alert: MemoryAlmostFull
+        expr: yantra_host_memory_used_bytes / yantra_host_memory_total_bytes > 0.92
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "{{ $labels.robot }} uses {{ $value | humanizePercentage }} of its memory"}
+      - alert: ServerErrors
+        expr: sum by (robot) (increase(yantra_api_requests_total{status=~"5.."}[10m])) > 5
+        labels: {severity: warning}
+        annotations: {summary: "The API of {{ $labels.robot }} fails", description: "{{ $value | humanize }} requests in ten minutes ended with an error of the service."}
+      - alert: PhysicalMotionAllowed
+        expr: yantra_physical_motion_allowed == 1
+        for: 12h
+        labels: {severity: info}
+        annotations: {summary: "{{ $labels.robot }} has allowed physical motion for 12 hours", description: "Turn it off when nobody works with the machine: yantra config set safety.allow_physical_motion false"}

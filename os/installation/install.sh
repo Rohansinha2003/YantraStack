@@ -18,8 +18,8 @@ if [ "${1:-}" = --remove ]; then
   for unit in "${units[@]}" yantra-update.service; do rm -f "/etc/systemd/system/$unit"; done
   if [ -e /etc/apparmor.d/yantrad ]; then apparmor_parser -R /etc/apparmor.d/yantrad 2>/dev/null || true; fi
   rm -f /etc/apparmor.d/yantrad /etc/sudoers.d/yantrastack /etc/polkit-1/rules.d/50-yantrastack.rules /etc/udev/rules.d/70-yantrastack.rules \
-    /etc/avahi/services/yantrastack.service /etc/issue.d/yantrastack.issue /usr/lib/sysusers.d/yantrastack.conf /usr/lib/tmpfiles.d/yantrastack.conf /usr/bin/yantra
-  rm -rf /opt/yantrastack /usr/lib/yantrastack /var/lib/yantrastack-system
+    /etc/avahi/services/yantrastack.service /etc/issue.d/yantrastack.issue /usr/lib/sysusers.d/yantrastack.conf /usr/lib/tmpfiles.d/yantrastack.conf /usr/bin/yantra /usr/share/bash-completion/completions/yantra
+  rm -rf /opt/yantrastack /usr/lib/yantrastack /var/lib/yantrastack-system /var/cache/yantrastack
   systemctl daemon-reload
   echo "YantraStack is removed. Its data is still in /var/lib/yantrastack, and its settings in /etc/yantrastack."
   exit
@@ -32,7 +32,7 @@ version="$(cat "$here/VERSION")" target="$(cat "$here/TARGET")"
 case "$target-$(uname -m)" in linux-arm64-aarch64 | linux-x86_64-x86_64) ;; *) fail "This release is for $target, and this computer is $(uname -m)." ;; esac
 [ -e /opt/yantrastack/current ] && fail "YantraStack is installed already. Update it with: sudo yantra update FILE.yup"
 
-packages=(python3 python3-venv libsqlite3-0 bubblewrap libegl1 libgl1 libosmesa6 polkitd sudo avahi-daemon cloud-guest-utils nftables openssh-server ca-certificates)
+packages=(python3 python3-venv libsqlite3-0 bubblewrap libegl1 libgl1 libosmesa6 polkitd sudo avahi-daemon libnss-mdns cloud-guest-utils nftables openssh-server ca-certificates)
 missing=()
 for p in "${packages[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
 if [ ${#missing[@]} -gt 0 ]; then
@@ -48,6 +48,7 @@ cp -R "$here/." "$release/"
 chown -R root:root /opt/yantrastack
 python3 -m venv "$release/python"
 "$release/python/bin/python" -m pip install --quiet --no-index --no-deps "$release"/wheels/*.whl
+find "$release/wheels" -name '*.whl' -delete # installed now, and more than 100 MB
 ln -sfn "releases/$version" /opt/yantrastack/current
 /opt/yantrastack/current/share/system/apply.sh
 systemd-sysusers yantrastack.conf
@@ -63,7 +64,7 @@ systemctl enable --quiet "${units[@]}"
 
 [ "${1:-}" = --firewall ] && systemctl restart nftables.service
 udevadm trigger --subsystem-match=tty --subsystem-match=gpio --subsystem-match=i2c-dev --subsystem-match=spidev --subsystem-match=leds || true
-systemctl start yantra-boot.service yantrad.service yantra-update.path
+systemctl start yantra-boot.service yantra-update.path
 if [ -t 0 ]; then
   yantra setup
 else

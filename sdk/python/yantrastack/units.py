@@ -21,9 +21,11 @@ _UNITS: dict[str, tuple[str, float]] = {
 
 @dataclass(frozen=True)
 class Quantity:
+    """A value with its unit, and for positions the frame in which it is measured."""
+
     value: float | tuple[float, ...]
-    unit: str
-    frame: str | None = None
+    unit: str  # such as m, rad or m/s
+    frame: str | None = None  # such as world or map
 
     def to(self, unit: str) -> Quantity:
         """Convert explicitly, for example ``millimetres([300, 0, 20], "world").to("m")``."""
@@ -39,6 +41,7 @@ class Quantity:
         return Quantity(value, unit, self.frame)
 
     def to_json(self) -> dict[str, Any]:
+        """As it is sent and stored."""
         out: dict[str, Any] = {"value": list(self.value) if isinstance(self.value, tuple) else self.value, "unit": self.unit}
         if self.frame is not None:
             out["frame"] = self.frame

@@ -28,6 +28,7 @@ def _args_in_order(folder: Path) -> list[str]:
 
 @router.get("/apps", response_model=list[AppOut])
 async def list_apps(who: Who, shared: Shared) -> Any:
+    """Installed applications and whether they run."""
     return [a for a in await shared.edge.call(who, "apps.list") if not a["name"].startswith("console-")]
 
 
@@ -52,12 +53,14 @@ async def upload_package(request: Request, who: Admin, shared: Shared) -> Any:
 
 @router.post("/apps/{name}/install", response_model=AppOut, status_code=201)
 def install_app(name: str, body: InstallApp, who: Admin, shared: Shared) -> Any:
+    """Install a version from the registry of this computer, with the permissions that its manifest asks for."""
     with shared.edge.open(who) as runtime:
         return registry.install(shared.settings.home, runtime, name, body.version)
 
 
 @router.get("/apps/{name}", response_model=AppDetail)
 async def get_app(name: str, who: Who, shared: Shared) -> Any:
+    """One application with its last runs and its installed versions."""
     app = await shared.edge.call(who, "apps.get", app=name)
     args = app["manifest"].get("args", {})  # the runtime sorts them by name; people see them as the author wrote them
     order = await run_in_threadpool(_args_in_order, Path(app["path"]))
@@ -68,6 +71,7 @@ async def get_app(name: str, who: Who, shared: Shared) -> Any:
 
 @router.delete("/apps/{name}")
 def uninstall_app(name: str, who: Admin, shared: Shared, delete_data: bool = False) -> Done:
+    """Its data stays on this computer unless `delete_data` is given."""
     with shared.edge.open(who) as runtime:
         packaging.uninstall(name, runtime, shared.settings.home, delete_data=delete_data)
     return Done(done=f"removed {name}")
@@ -75,6 +79,7 @@ def uninstall_app(name: str, who: Admin, shared: Shared, delete_data: bool = Fal
 
 @router.post("/apps/{name}/start", response_model=AppOut)
 async def start_app(name: str, body: StartApp, who: Who, shared: Shared) -> Any:
+    """Connect the device and start the application in its sandbox."""
     if body.device:  # applications cannot bring a device online themselves
         await shared.edge.call(who, "devices.connect", device=body.device)
     return await shared.edge.call(who, "apps.start", app=name, device=body.device, args=body.args)
@@ -82,6 +87,7 @@ async def start_app(name: str, body: StartApp, who: Who, shared: Shared) -> Any:
 
 @router.post("/apps/{name}/stop", response_model=AppOut)
 async def stop_app(name: str, who: Who, shared: Shared) -> Any:
+    """Ask the application to end. What it started is cancelled."""
     return await shared.edge.call(who, "apps.stop", app=name)
 
 
@@ -94,6 +100,7 @@ def roll_back_app(name: str, who: Admin, shared: Shared) -> Any:
 
 @router.get("/apps/{name}/logs")
 async def app_logs(name: str, who: Who, shared: Shared, limit: int = Query(200, ge=1, le=2000)) -> list[str]:
+    """The newest lines that the application wrote."""
     return list(await shared.edge.call(who, "apps.logs", app=name, limit=limit))
 
 

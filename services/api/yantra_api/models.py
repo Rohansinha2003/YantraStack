@@ -145,6 +145,8 @@ class Node(Base):
     runtime_version: Mapped[str] = mapped_column(String(40), default="")
     public_key: Mapped[str | None] = mapped_column(String(100))  # fleet members sign their requests
     revoked: Mapped[bool] = mapped_column(Boolean, default=False)
+    allow: Mapped[str] = mapped_column(String(16), default="stop")  # what its owner lets the fleet do there
+    problem: Mapped[str] = mapped_column(default="")  # why its report is not complete
     enrolled_at: Mapped[dt.datetime] = mapped_column(default=now)
     last_seen_at: Mapped[dt.datetime | None]
     event_cursor: Mapped[int] = mapped_column(Big, default=0)  # last journal event copied
@@ -192,6 +194,8 @@ class Device(Base):
     link: Mapped[str] = mapped_column(String(16), default="offline")
     health: Mapped[str] = mapped_column(String(16), default="")
     descriptor: Mapped[dict[str, Any] | None]
+    capabilities: Mapped[list[Any]] = mapped_column(default=list)
+    armed_until: Mapped[dt.datetime | None]
     created_at: Mapped[dt.datetime] = mapped_column(default=now)
     last_seen_at: Mapped[dt.datetime | None]
     removed_at: Mapped[dt.datetime | None]
@@ -239,6 +243,7 @@ class ApplicationInstallation(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     application_id: Mapped[int] = mapped_column(ForeignKey("applications.id", ondelete="CASCADE"))
     node_id: Mapped[str] = mapped_column(ForeignKey("nodes.id", ondelete="CASCADE"))
+    state: Mapped[str] = mapped_column(String(16), default="stopped")
     installed_at: Mapped[dt.datetime] = mapped_column(default=now)
     removed_at: Mapped[dt.datetime | None]
     application: Mapped[Application] = relationship()

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the tests. Usage: scripts/test.sh [group...]
 # Groups: native python starter lint typescript studio e2e. Without arguments: everything that is installed.
+# One more, only when it is asked for: containers. It builds the image, so it needs Docker and some minutes.
 # Groups that do not depend on each other run at the same time. Output is kept in build/test-results/.
 # shellcheck disable=SC2329  # the groups are functions that are called by their name
 set -uo pipefail
@@ -17,10 +18,11 @@ starter() { (cd starter && node --test && python3 -B -m unittest discover -s tes
 lint() {
   ruff check . &&
     mypy sdk/python/yantrastack services/api/yantra_api simulation/mujoco/yantra_sim ai/yantra_ai &&
-    find scripts os infrastructure -name '*.sh' -exec shellcheck {} +
+    grep -rIlE --exclude-dir=__pycache__ '^#!/(usr/)?bin/(env bash|bash|sh)$' scripts os drivers infrastructure tests | xargs shellcheck
 }
 typescript() { npm run typecheck --silent -w sdk/typescript && npm test --silent -w sdk/typescript; }
 studio() { npm run typecheck --silent -w apps/studio && npm test --silent -w apps/studio; }
+containers() { YANTRA_TEST_CONTAINERS=1 python3 -m pytest --tb=short tests/containers; }
 e2e() { npm run build --silent -w apps/studio && npm run e2e --silent -w apps/studio; }
 
 groups=("$@")

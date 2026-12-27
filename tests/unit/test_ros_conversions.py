@@ -3,6 +3,7 @@
 import base64
 import math
 import sys
+import time
 from types import SimpleNamespace as N
 
 import cv2
@@ -112,7 +113,11 @@ def test_the_scan_the_map_and_the_motion(walker):
     assert len(hits) > 50 and on / len(hits) > 0.9, f"{on} of {len(hits)}"
     odometry = c.odometry(state)
     assert odometry["pose"]["pose"]["position"] == pytest.approx(c.xyz((3.0, 0.4, 0)), abs=0.01) and odometry["child_frame_id"] == "base_footprint"
-    imu = c.imu(state)
+    for _ in range(150):  # a robot that has just arrived on its legs still shifts its weight
+        imu = c.imu(walker.read_state()["channels"])
+        if abs(imu["linear_acceleration"]["z"] - 9.8) < 1.5:
+            break
+        time.sleep(0.02)
     assert imu["orientation_covariance"][0] == -1 and imu["linear_acceleration"]["z"] == pytest.approx(9.8, abs=1.5) and imu["header"]["frame_id"] == ("base_footprint" if walker.trunk == "chassis" else "base_link")
 
 

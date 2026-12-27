@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import logging
 import time
 from collections import defaultdict
@@ -35,7 +36,8 @@ STATUS: list[tuple[type[YantraError], int]] = [
     (errors.ConnectionFailed, 503), (errors.PermissionDenied, 403), (errors.DeviceUnavailable, 409), (errors.ResourceBusy, 409), (errors.SafetyRefused, 409),
     (errors.InvalidArguments, 422), (errors.TaskRefused, 422)]
 CODES = {"UNAUTHENTICATED": 401, "WRONG_PASSWORD": 401, "INVALID_CODE": 401, "PERMISSION_DENIED": 403, "ORIGIN_REFUSED": 403, "RATE_LIMITED": 429, "TOO_LARGE": 413, "DATABASE_UNAVAILABLE": 503,
-         "USER_EXISTS": 409, "LAST_ADMIN": 409, "DEVICE_EXISTS": 409, "APP_RUNNING": 409, "TASKS_RUNNING": 409, "APP_NOT_RUNNING": 409, "TASK_NOT_ACTIVE": 409, "INVALID_TRANSITION": 409, "NOT_INSTALLED": 501, "INTERNAL": 500}
+         "USER_EXISTS": 409, "LAST_ADMIN": 409, "DEVICE_EXISTS": 409, "APP_RUNNING": 409, "TASKS_RUNNING": 409, "BUSY": 409, "APP_NOT_RUNNING": 409, "TASK_NOT_ACTIVE": 409, "INVALID_TRANSITION": 409, "NOT_INSTALLED": 501, "INTERNAL": 500,
+         "NOT_A_MEMBER": 401, "REMOVED_FROM_FLEET": 403, "CLOCK_OFF": 409, "REPEATED_REQUEST": 409, "NAME_TAKEN": 409, "NOT_IN_A_FLEET": 409}
 
 
 def status_of(exc: YantraError) -> int:
@@ -59,6 +61,14 @@ class Metrics:
         self.streams = 0
 
 
+def is_address(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        return False
+
+
 class Guard:
     """Runs before routing, for HTTP and WebSocket alike."""
 
@@ -70,8 +80,8 @@ class Guard:
             return await self.app(scope, receive, send)
         c = HTTPConnection(scope)
         host = urlsplit(f"//{c.headers.get('host', '')}").hostname or ""
-        # A web page elsewhere can point its own name at 127.0.0.1. Its requests carry that name.
-        if host not in self.state.settings.hosts:
+        # A web page elsewhere can point its own name at this computer. Its requests carry that name, and never a bare address.
+        if host not in self.state.settings.hosts and not (self.state.settings.any_address and is_address(host)):
             return await self.refuse(scope, receive, send, problem("HOST_REFUSED", f"This service does not answer as {host[:80]}. Allow the name with --allow-host.", 421))
         address = c.client.host if c.client else ""
         if not self.state.limits["general"].allow(address):

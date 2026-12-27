@@ -175,14 +175,16 @@ export function Triad({ size, position = [0, 0, 0], quaternion = [1, 0, 0, 0] }:
   );
 }
 
+/** A place with a size is a surface, one with a heading is where a vehicle stands, and any other is a point for a tool. */
 export function PlaceMark({ position, size, heading }: { position: Vec3; size?: number[] | undefined; heading?: number | undefined }) {
-  const color = useThemeColor("--accent-line");
-  const points = useMemo<Vec3[]>(() => {
-    if (size) { const [w, d] = [size[0]! / 2, size[1]! / 2]; return [[-w, -d, 0], [w, -d, 0], [w, d, 0], [-w, d, 0], [-w, -d, 0]]; }
+  const color = useThemeColor("--accent-line"), stands = heading !== undefined;
+  const line = useMemo(() => {
+    const material = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.9 }), shape = (points: Vec3[]) => new THREE.BufferGeometry().setFromPoints(points.map((p) => new THREE.Vector3(...p)));
+    if (size) { const [w, d] = [size[0]! / 2, size[1]! / 2]; return new THREE.Line(shape([[-w, -d, 0], [w, -d, 0], [w, d, 0], [-w, d, 0], [-w, -d, 0]]), material); }
+    if (!stands) return new THREE.LineSegments(shape([[-0.04, 0, 0], [0.04, 0, 0], [0, -0.04, 0], [0, 0.04, 0], [0, 0, -0.04], [0, 0, 0.04]]), material);
     const ring = Array.from({ length: 49 }, (_, i): Vec3 => [0.33 * Math.cos((i * Math.PI) / 24), 0.33 * Math.sin((i * Math.PI) / 24), 0]);
-    return [...ring, [0.33, 0, 0], [0.46, 0, 0]];
-  }, [size]);
-  const line = useMemo(() => new THREE.Line(new THREE.BufferGeometry().setFromPoints(points.map((p) => new THREE.Vector3(...p))), new THREE.LineBasicMaterial({ transparent: true, opacity: 0.9 })), [points]);
+    return new THREE.Line(shape([...ring, [0.33, 0, 0], [0.46, 0, 0]]), material);
+  }, [size, stands]);
   useEffect(() => () => { line.geometry.dispose(); (line.material as THREE.Material).dispose(); }, [line]);
   (line.material as THREE.LineBasicMaterial).color.set(color);
   return <primitive object={line} position={[position[0], position[1], position[2] + 0.002]} rotation={[0, 0, heading ?? 0]} />;

@@ -1,0 +1,16 @@
+#!/bin/sh
+# An entry in the start menu that opens the recovery menu of YantraStack instead of the robot's software.
+set -e
+kernel="$(find /boot -maxdepth 1 -name 'vmlinuz-*' | sort -V | tail -1)"
+release="${kernel#/boot/vmlinuz-}"
+disk="$(findmnt -no UUID /)"
+where="$(findmnt -no UUID --target /boot)"
+prefix=/boot
+if mountpoint -q /boot; then prefix=; fi
+cat <<MENU
+menuentry 'YantraStack recovery' --class ubuntu {
+  search --no-floppy --fs-uuid --set=root $where
+  linux $prefix/vmlinuz-$release root=UUID=$disk ro console=ttyS0 console=hvc0 console=tty1 panic=10 fsck.repair=yes yantra.recovery
+  initrd $prefix/initrd.img-$release
+}
+MENU

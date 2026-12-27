@@ -4,7 +4,7 @@ from yantrastack import App
 
 app = App()
 robot = app.robot()
-route = [s.strip() for s in app.args.get("route", "station_a,station_b,dock").split(",") if s.strip()]
+route = [s.strip() for s in app.args["route"].split(",") if s.strip()]
 robot.lease(600)  # nobody else drives this robot between two legs
 current = []
 app.on_stop(lambda: current and current[0].cancel())

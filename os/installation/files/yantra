@@ -1,30 +1,76 @@
 #!/bin/sh
-# The command line of an installed YantraStack. It works on the data of the services, so it runs as their user.
-# What changes the computer itself needs root: yantra setup, yantra update FILE.
+# The command line of an installed YantraStack. The data belongs to the services, so most commands run as their user.
+# What changes the computer itself needs root: yantra setup, yantra update FILE. What only works on your own files,
+# such as yantra new and yantra package build, runs as you, with your own signing keys in ~/.yantra.
 program=/opt/yantrastack/current/python/bin/yantra
 export YANTRA_HOME=/var/lib/yantrastack
-case "$1" in
-  setup) needs_root=1 ;;
-  update) [ -n "$2" ] && case "$2" in -*) ;; *) needs_root=1 ;; esac ;;
+
+first='' second=''
+for argument in "$@"; do
+  case "$argument" in
+    --home | --home=*) exec "$program" "$@" ;; # another YantraStack folder, which is your own
+    -*) ;;
+    *) if [ -z "$first" ]; then first=$argument; elif [ -z "$second" ]; then second=$argument; fi ;;
+  esac
+done
+case "$first $second" in
+  setup\ * | update\ ?*)
+    [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+    exec "$program" "$@"
+    ;;
+  new\ * | package\ build | package\ verify | package\ key | models\ package | firmware\ build)
+    unset YANTRA_HOME
+    exec "$program" "$@"
+    ;;
+  ' ' | version\ * | completion\ *) exec "$program" "$@" ;;
 esac
-if [ -n "$needs_root" ]; then
-  [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
-  exec "$program" "$@"
-fi
 [ "$(id -un)" = yantra ] && exec "$program" "$@"
 
-# Files that the services may not read, such as those in your home folder, are handed over as a copy.
-copies=
+names_a_file() {
+  if [ -d "$1" ]; then
+    [ -e "$1/yantra.yaml" ] || [ -e "$1/driver.json" ] || [ -e "$1/model.json" ]
+  elif [ -f "$1" ]; then
+    case "$1" in */* | *.py | *.json | *.yapp | *.yfw | *.ymodel | *.zip | *.pub) ;; *) return 1 ;; esac
+  else
+    return 1
+  fi
+}
+
+# The services cannot look into your folders, so they get a copy there, and what they write is brought back.
+copies='' output='' made='' before=''
+folder() { [ -n "$copies" ] || { copies="$(mktemp -d /var/cache/yantrastack/given/XXXXXX)" && chmod 2770 "$copies"; }; }
 for argument in "$@"; do
   shift
-  if [ -e "$argument" ] && ! sudo -n -u yantra "$program" system readable "$argument" 2>/dev/null; then
-    [ -n "$copies" ] || { copies="$(mktemp -d /tmp/yantra.XXXXXX)" && chmod 755 "$copies"; }
-    cp -R "$argument" "$copies/" && chmod -R a+rX "$copies" && argument="$copies/$(basename "$argument")"
-  fi
-  set -- "$@" "$argument"
+  case "$argument" in
+    --report=* | --save=*) set -- "$@" "${argument%%=*}" && before="${argument%%=*}" argument="${argument#*=}" ;;
+  esac
+  given="$argument"
+  case "$before" in
+    --report | --save)
+      folder || exit 1
+      output="$argument" made="$copies/$(basename "$argument")" given="$made"
+      ;;
+    *)
+      if names_a_file "$argument"; then
+        given="$(readlink -f "$argument")"
+        case "$given" in
+          /opt/yantrastack/* | /var/lib/yantrastack/*) ;;
+          *) folder && cp -R "$given" "$copies/" && chmod -R g+rwX "$copies" && given="$copies/$(basename "$given")" || exit 1 ;;
+        esac
+      fi
+      ;;
+  esac
+  set -- "$@" "$given"
+  before="$argument"
 done
-[ -n "$copies" ] || exec sudo -u yantra "$program" "$@"
-sudo -u yantra "$program" "$@"
+if [ -z "$copies" ]; then
+  cd / && exec sudo -u yantra "$program" "$@"
+fi
+here="$PWD"
+cd / && sudo -u yantra "$program" "$@"
 status=$?
-rm -rf "$copies"
+cd "$here" || exit 1
+if [ -n "$made" ] && [ -e "$made" ]; then (umask 077 && cp "$made" "$output") || status=1; fi
+sudo -u yantra "$program" system forget "$copies" 2>/dev/null
+rm -rf "${copies:?}"
 exit $status
