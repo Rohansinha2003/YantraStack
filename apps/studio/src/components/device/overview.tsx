@@ -7,7 +7,7 @@ import { ago, duration, memory, moment, num } from "@/lib/format";
 import { isRobot, plain, type Device } from "@/lib/words";
 import { partsOf } from "./tree.tsx";
 
-export interface Descriptor { manufacturer: string; model: string; hardware_revision: string; serial: string; protocol: string; firmware_version: string; calibration: { status: string; revision?: string }; frames: string[]; limits: Record<string, unknown>; units: Record<string, string>; simulation?: { level: string; note: string; validated_against_hardware: boolean } }
+export interface Descriptor { manufacturer: string; model: string; hardware_revision: string; serial: string; protocol: string; firmware_version: string; calibration: { status: string; revision?: string }; frames: string[]; /** Names of its cameras, for a machine without a 3D scene */ cameras?: string[]; limits: Record<string, unknown>; units: Record<string, string>; simulation?: { level: string; note: string; validated_against_hardware: boolean } }
 /** Empty until the machine has been connected once. */
 export const describe = (d: Device) => (d.descriptor && "calibration" in d.descriptor ? (d.descriptor as unknown as Descriptor) : null);
 const known = (text: string | undefined) => text || <span className="text-ink-3">not reported</span>;
@@ -39,7 +39,7 @@ export function Overview({ device: d }: { device: Device }) {
         </Panel>
         {x && Object.keys(x.limits).length > 0 && <Panel title="Limits"><Facts items={Object.entries(x.limits).map(([k, v]) => [plain(k), <Value key={k} value={v} />])} /></Panel>}
       </div>
-      {!isRobot(d) && d.link === "online" && <Panel title="Operations" flush className="xl:col-span-2"><div className="border-t"><Operate device={d} suggest={{}} all /></div></Panel>}
+      {!isRobot(d) && d.link === "online" && d.capabilities.length > 0 && <Panel title="Operations" flush className="xl:col-span-2"><div className="border-t"><Operate device={d} suggest={{}} all /></div></Panel>}
     </div>
   );
 }

@@ -219,7 +219,9 @@ def occupancy_grid(found: Json) -> Json:
 
 
 def camera_info(picture: Json, frame: str) -> Json:
-    """A pinhole camera without distortion, which is what the picture describes."""
+    """A pinhole camera without distortion, which is what the picture describes. All zeros mean that nobody has calibrated the camera, as sensor_msgs/CameraInfo has it."""
+    if "focal_px" not in picture:
+        return {"header": {"frame_id": frame}, "width": picture["width"], "height": picture["height"], "k": [0.0] * 9, "r": [0.0] * 9, "p": [0.0] * 12}
     f, (cx, cy) = float(picture["focal_px"]), map(float, picture["centre_px"])
     return {"header": {"frame_id": frame}, "width": picture["width"], "height": picture["height"], "distortion_model": "plumb_bob", "d": [0.0] * 5,
             "k": [f, 0.0, cx, 0.0, f, cy, 0.0, 0.0, 1.0], "r": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "p": [f, 0.0, cx, 0.0, 0.0, f, cy, 0.0, 0.0, 0.0, 1.0, 0.0]}

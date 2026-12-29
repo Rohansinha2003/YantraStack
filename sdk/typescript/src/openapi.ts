@@ -201,7 +201,7 @@ export interface paths {
         };
         /**
          * See
-         * @description Take a picture and find coloured objects in it. With `model`, a network gives a second opinion on each shape.
+         * @description Take a picture and find coloured objects in it, if the camera measures distance. With `model`, a network gives a second opinion on each shape.
          */
         get: operations["see"];
         put?: never;
@@ -701,7 +701,7 @@ export interface paths {
         };
         /**
          * Discover ports
-         * @description USB serial ports that are plugged in now, and the drivers that may fit.
+         * @description Boards on USB serial ports and cameras that are there now, and the drivers that may fit. Nothing is opened or switched on.
          */
         get: operations["discover_ports"];
         put?: never;
@@ -3323,15 +3323,22 @@ export interface components {
         };
         /**
          * PortOut
-         * @description A USB serial port, the drivers that may fit, and the device that already uses it.
+         * @description A USB serial port or a camera, the drivers that may fit, and the device that already uses it.
          */
         PortOut: {
             /** Device */
             device: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "serial" | "camera";
             /** Matches */
             matches: components["schemas"]["PortMatch"][];
             /** Path */
             path: string;
+            /** Product */
+            product: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -3639,6 +3646,11 @@ export interface components {
             camera: string;
             /** Classify Ms */
             classify_ms: number | null;
+            /**
+             * Depth
+             * @description Whether the camera measures distance. Without it nothing can be located, and no objects are looked for.
+             */
+            depth: boolean;
             /** Detect Ms */
             detect_ms: number;
             /** Device */

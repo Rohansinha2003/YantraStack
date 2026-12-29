@@ -34,7 +34,7 @@ Any device: an arm, a mobile base, or a board with one sensor.
 |---|---|
 | `Robot(runtime: Runtime, info: Json)` |  |
 | `connect(device: str, runtime: Runtime \| None = None) -> Robot` | A registered device by its name. Connects it first if necessary. |
-| `discover(runtime: Runtime \| None = None) -> list[Json]` | Registered devices, and USB serial ports that are not in use yet. |
+| `discover(runtime: Runtime \| None = None) -> list[Json]` | Registered devices, and boards and cameras that are not in use yet. |
 | `simulated` | Whether it is a simulation and not hardware. |
 | `info` | What the device says about itself: vendor, model, versions, calibration and frames. |
 | `interfaces` | What kind of device this is, such as RoboticArm, Camera or Battery. |

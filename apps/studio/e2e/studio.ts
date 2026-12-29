@@ -104,8 +104,8 @@ export const test = base.extend<Tools, { service: Service }>({
 /** For a second person in another browser. Without it, a new context is signed in like the first one. */
 export const NOBODY = { cookies: [], origins: [] };
 
-/** Known and harmless: refused requests are listed by their address below, and react-three-fiber 9 still uses a class that three.js renamed. */
-const KNOWN = /Failed to load resource|GPU stall|WebSocket connection to|THREE\.Clock/;
+/** Known and harmless: refused requests are listed by their address below, react-three-fiber 9 still uses a class that three.js renamed, and WebKit mentions a protection that only pages with shared memory need. */
+const KNOWN = /Failed to load resource|GPU stall|WebSocket connection to|THREE\.Clock|not cross-origin isolated/;
 /** Errors of scripts, warnings, and requests that were refused. */
 export function watch(page: Page): string[] {
   const problems: string[] = [];

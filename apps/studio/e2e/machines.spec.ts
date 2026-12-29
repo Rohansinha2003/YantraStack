@@ -56,7 +56,7 @@ test("a machine is added, checked, looked at and removed", async ({ page, servic
   await expect(page.getByRole("tabpanel").getByText("Failed")).toHaveCount(0);
 
   await page.getByRole("tab", { name: "History" }).click();
-  await expect(page.getByText("bench-arm is online")).toBeVisible();
+  await expect(page.getByText("bench-arm is online").first()).toBeVisible(); // as a message, and soon in the history
 
   await button(page, "More actions").click();
   await page.getByRole("menuitem", { name: "Remove" }).click();
@@ -98,4 +98,20 @@ test("a board without a workspace is operated from its own page", async ({ page,
   await button(page, "Run").first().click();
   await expect(page.getByText(/^Completed/)).toBeVisible();
   expect((await service.api("GET", "tasks?device=uno-1&limit=1")).items[0]).toMatchObject({ capability: "led.identify", state: "completed", simulated: true });
+});
+
+test("an ordinary camera shows its picture, and nothing is claimed about it", async ({ page, service }) => {
+  await service.api("POST", "devices", { id: "eye-1", driver: "painted-camera", config: {}, auto_connect: false });
+  await page.goto("/devices/?device=eye-1&tab=camera");
+  await expect(page.getByText("Connect it to see its pictures.")).toBeVisible();
+  await button(page, "Connect").click();
+  const picture = page.getByRole("img", { name: /^Picture from the camera main/ });
+  await expect(picture).toBeVisible();
+  const first = await picture.getAttribute("src");
+  await expect.poll(() => picture.getAttribute("src")).not.toBe(first); // it is live
+  await expect(page.getByText("This camera measures no distance")).toBeVisible();
+  await expect(page.getByText("Mark what is found")).toBeHidden();
+  await page.getByRole("tab", { name: "Overview" }).click();
+  await expect(page.getByText("Painted camera").first()).toBeVisible();
+  await service.api("DELETE", "devices/eye-1");
 });

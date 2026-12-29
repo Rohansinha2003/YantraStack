@@ -29,6 +29,7 @@
         "properties": {"vid": {"type": "string", "pattern": "^[0-9a-f]{4}$"}, "pid": {"type": "string", "pattern": "^[0-9a-f]{4}$"}, "name": {"type": "string"}}
       }
     },
+    "finds": {"type": "array", "items": {"enum": ["camera"]}, "description": "Kinds of devices that the runtime finds by itself, and that this driver can use whoever made them. Boards are told apart by \"usb\"."},
     "config": {"type": "object", "additionalProperties": {"$ref": "#/$defs/param"}}
   },
   "$defs": {

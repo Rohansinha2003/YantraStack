@@ -17,6 +17,8 @@ class LineChannel : public std::enable_shared_from_this<LineChannel> {
   void close(const std::string& reason);
   bool closed() const { return in_ < 0; }
   size_t pending() const { return outbox_.size() - sent_; }
+  /// Bytes in use for it, including what has already been written.
+  size_t held() const { return outbox_.capacity(); }
   std::function<void(std::string_view)> on_line;
   std::function<void(const std::string& reason)> on_close;
 

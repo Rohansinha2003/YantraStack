@@ -62,7 +62,7 @@ export class Yantra {
     return new Robot(this, info);
   }
 
-  /** Registered devices, and USB serial ports that are not in use yet. */
+  /** Registered devices, and boards and cameras that are not in use yet. */
   async discover(): Promise<{ devices: Schemas["DeviceOut"][]; ports: Record<string, unknown>[] }> {
     const [devices, ports] = await Promise.all([this.get("/api/v1/devices"), this.get("/api/v1/devices/discover")]);
     return { devices, ports: ports.filter((p) => !p["device"]) };

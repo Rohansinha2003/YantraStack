@@ -144,7 +144,7 @@ The plan for this project names more folders than there are. Some became modules
 |---|---|
 | `apps/device-manager`, `apps/simulator`, `apps/cloud-console` | The pages Devices, Workspace and Fleet of Studio |
 | `core/*` | The same names, compiled into one program |
-| `drivers/cameras`, `drivers/actuators` | Missing. There is no driver for a physical camera or a single motor yet. Cameras of simulated machines belong to their drivers |
+| `drivers/actuators` | Missing. There is no driver for a single motor yet |
 | `robotics/navigation`, `manipulation`, `planning`, `perception` | With ROS: packages in [robotics/ros2/src](robotics/ros2/src). Without ROS: planning in [simulation/mujoco](simulation/mujoco/yantra_sim), perception in [ai/yantra_ai](ai/yantra_ai) |
 | `services/telemetry`, `registry`, `authentication`, `updates` | `mirror.py`, `registry.py` and `access.py` in [services/api](services/api/yantra_api), and `updates.py` in the [Python SDK](sdk/python/yantrastack) |
 | `simulation/gazebo`, `simulation/web` | Missing on purpose: one engine for everything, see above |

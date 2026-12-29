@@ -302,9 +302,11 @@ class PortMatch(Out):
 
 
 class PortOut(Open):
-    """A USB serial port, the drivers that may fit, and the device that already uses it."""
+    """A USB serial port or a camera, the drivers that may fit, and the device that already uses it."""
 
+    kind: Literal["serial", "camera"]
     path: str
+    product: str | None = None
     matches: list[PortMatch]
     device: str | None
 
@@ -650,6 +652,7 @@ class SeenOut(Out):
     device: str
     camera: str
     simulated: bool
+    depth: bool = Field(description="Whether the camera measures distance. Without it nothing can be located, and no objects are looked for.")
     width: int
     height: int
     image: str = Field(description="JPEG, base64")

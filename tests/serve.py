@@ -1,9 +1,10 @@
 """A private YantraStack for tests in other languages and in the browser.
 
-    python tests/serve.py [--virtual] [--studio FOLDER] [--port NUMBER]
+    python tests/serve.py [--virtual] [--studio FOLDER] [--port NUMBER] [--crowd]
 
 Prints one line of JSON (address, tokens, passwords) when it is ready, and ends with its standard input.
 Everything is in a temporary folder and is deleted at the end. ``--virtual`` registers the usual virtual devices.
+``--crowd`` takes the release build and lifts the limits on requests, for the load test.
 
 Lines on its standard input ask for more: ``code``, ``kill-runtime``, ``start-runtime``, and ``add-computer``, which
 starts a second one that reports to the first.
@@ -25,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import conftest
 from conftest import Daemon
 
 PASSWORD = "correct horse battery"
@@ -74,11 +76,14 @@ def main() -> None:
     p.add_argument("--virtual", action="store_true")
     p.add_argument("--studio", type=Path)
     p.add_argument("--port", type=int, default=0, help="0 takes a free one")
+    p.add_argument("--crowd", action="store_true")
     a = p.parse_args()
+    if a.crowd:
+        conftest.binary = lambda name: conftest.ROOT / "build/release" / name
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # so that everything below is cleaned up
     os.environ.pop("YANTRA_HOME", None)
     from yantra_api import fleet
-    from yantra_api.access import create_login_code
+    from yantra_api.access import Limiter, create_login_code
     from yantrastack.cli.service import VIRTUAL_DEVICES
 
     running: list[Computer] = []
@@ -86,6 +91,8 @@ def main() -> None:
         here = Computer(VIRTUAL_DEVICES if a.virtual else FEW, a.studio, a.port)
         running.append(here)
         access, tokens = here.state.access, {}
+        if a.crowd:
+            here.state.limits |= {name: Limiter(1e6, 10**6) for name in ("general", "person")}
         for role in ("admin", "operator", "viewer"):
             access.add_user(role, PASSWORD, role)
             who = access.check(access.login(role, PASSWORD)[0])

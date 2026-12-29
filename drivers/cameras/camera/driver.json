@@ -1,0 +1,11 @@
+{
+  "schema": "yantra.driver/v1", "name": "camera", "version": "1.0.0", "publisher": "YantraStack",
+  "description": "A camera in this computer or on USB. Colour pictures without depth. It is on only while somebody looks.",
+  "runtime": "python", "entrypoint": "driver.py", "protocol": 1, "min_runtime": "0.3.0", "platforms": ["any"],
+  "interfaces": ["Device", "Camera"], "simulated": false, "capabilities": [], "finds": ["camera"],
+  "config": {
+    "port": {"type": "string", "help": "Which camera: its path, name or number. Empty for the first one"},
+    "width": {"type": "integer", "unit": "px", "min": 64, "max": 1920, "help": "Width to ask the camera for (1280). It may choose another"},
+    "height": {"type": "integer", "unit": "px", "min": 64, "max": 1200, "help": "Height to ask the camera for (720). It may choose another"}
+  }
+}

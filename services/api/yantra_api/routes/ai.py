@@ -194,23 +194,23 @@ def _robot(shared: Any, runtime: Any, device: str) -> Robot:
 
 
 @router.get("/ai/see", response_model=SeenOut)
-def see(who: Who, shared: Shared, device: str, camera: str = "top", model: str = "") -> Any:
-    """Take a picture and find coloured objects in it. With `model`, a network gives a second opinion on each shape."""
+def see(who: Who, shared: Shared, device: str, camera: str = "", model: str = "") -> Any:
+    """Take a picture and find coloured objects in it, if the camera measures distance. With `model`, a network gives a second opinion on each shape."""
     with shared.edge.open(who) as runtime:
         frame = grab(_robot(shared, runtime, device), camera)
     begin = time.perf_counter()
-    found = detect(frame)
+    found = detect(frame) if frame.depth is not None else []
     detecting = time.perf_counter()
     second = classify(shared.models.load(model), frame.bgr, found) if model else []
     done = time.perf_counter()
-    return {"device": device, "camera": camera, "simulated": frame.simulated, "width": frame.bgr.shape[1], "height": frame.bgr.shape[0],
+    return {"device": device, "camera": frame.camera, "simulated": frame.simulated, "depth": frame.depth is not None, "width": frame.bgr.shape[1], "height": frame.bgr.shape[0],
             "image": base64.b64encode(cv2.imencode(".jpg", frame.bgr, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tobytes()).decode(),
             "objects": [{**d.to_json(), "model_says": second[i][0] if second else None, "model_score": round(second[i][1], 3) if second else None} for i, d in enumerate(found)],
             "detect_ms": round((detecting - begin) * 1000, 2), "classify_ms": round((done - detecting) * 1000, 2) if model else None}
 
 
 @router.get("/ai/track", response_model=TracksOut)
-def track(who: Who, shared: Shared, device: str, camera: str = "top") -> Any:
+def track(who: Who, shared: Shared, device: str, camera: str = "") -> Any:
     """Ask again and again to follow objects: each keeps its number while you do. Forgotten after 30 s without a question."""
     with shared.edge.open(who) as runtime:
         frame = grab(_robot(shared, runtime, device), camera)
@@ -221,7 +221,7 @@ def track(who: Who, shared: Shared, device: str, camera: str = "top") -> Any:
                 del shared.trackers[key]
         tracker = shared.trackers.get((who.token_id, device, camera), (Tracker(), 0))[0]
         shared.trackers[(who.token_id, device, camera)] = (tracker, time.monotonic())
-        return {"device": device, "camera": camera, "simulated": frame.simulated, "time_s": frame.time_s, "tracks": [t.to_json() for t in tracker.update(found, frame.time_s)]}
+        return {"device": device, "camera": frame.camera, "simulated": frame.simulated, "time_s": frame.time_s, "tracks": [t.to_json() for t in tracker.update(found, frame.time_s)]}
 
 
 # --- Models ---

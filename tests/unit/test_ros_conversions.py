@@ -231,3 +231,8 @@ def test_maps_that_do_not_add_up_are_refused():
 def test_durations():
     assert c.duration(1.5) == {"sec": 1, "nanosec": 500000000} and c.duration(-1) == {"sec": 0, "nanosec": 0} and c.duration(0.9999999999)["sec"] == 1
 
+
+def test_a_camera_that_nobody_calibrated_says_so():
+    """sensor_msgs/CameraInfo: "If the camera is uncalibrated, the matrices D, K, R, P should be left zeroed out." """
+    info = c.camera_info({"width": 640, "height": 360, "image": "", "simulated": False}, "eye")
+    assert (info["width"], info["height"]) == (640, 360) and not any(info["k"] + info["r"] + info["p"]) and len(info["p"]) == 12

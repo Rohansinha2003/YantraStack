@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Usb } from "lucide-react";
+import { Camera, Plus, Usb } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import type { Schemas } from "@yantrastack/sdk";
 import { Glyph } from "@/components/machine/glyph";
@@ -44,12 +44,12 @@ export function HardwareTree({ devices, chosen, onChoose, onAdd }: { devices: De
           </ul>
         )}
         <section className="border-t px-4 py-3">
-          <h2 className="pb-2 text-xs font-medium text-ink-2">USB serial ports</h2>
-          {free.length ? <ul className="grid gap-2">{free.map((p) => (
-            <li key={p.path} className="flex items-center gap-2.5"><Usb className="size-4 shrink-0 stroke-[1.5] text-ink-3" aria-hidden />
-              <span className="min-w-0 flex-1"><span className="block truncate font-mono text-xs">{p.path}</span><span className="block truncate text-xs text-ink-3">{p.matches[0] ? `Fits ${p.matches[0].driver}` : "No driver fits"}</span></span>
+          <h2 className="pb-2 text-xs font-medium text-ink-2">Found on this computer</h2>
+          {free.length ? <ul className="grid gap-2">{free.map((p) => { const Icon = p.kind === "camera" ? Camera : Usb; return (
+            <li key={p.path} className="flex items-center gap-2.5"><Icon className="size-4 shrink-0 stroke-[1.5] text-ink-3" aria-hidden />
+              <span className="min-w-0 flex-1">{p.kind === "camera" ? <span className="block truncate">{p.product ?? p.path}</span> : <span className="block truncate font-mono text-xs">{p.path}</span>}<span className="block truncate text-xs text-ink-3">{p.matches[0] ? `Fits ${p.matches[0].driver}` : "No driver fits"}</span></span>
               {admin && p.matches[0] && <Button size="sm" onClick={() => onAdd(p)}>Add</Button>}</li>
-          ))}</ul> : <p className="text-ink-3">{ports.data?.length ? "Every port is in use." : "Nothing is plugged in. Boards appear here by themselves."}</p>}
+          ); })}</ul> : <p className="text-ink-3">{ports.data?.length ? "Everything that was found is in use." : "Nothing is plugged in. Boards and cameras appear here by themselves."}</p>}
         </section>
       </div>
       {admin && <div className="border-t p-3"><Button className="w-full" onClick={() => onAdd()}><Plus aria-hidden />Add a machine</Button></div>}

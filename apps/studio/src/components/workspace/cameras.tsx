@@ -20,8 +20,9 @@ export function Cameras({ device, cameras }: { device: Device; cameras: string[]
     queryKey: ["see", device.id, camera, second], queryFn: ({ signal }) => yantra.get("/api/v1/ai/see", { query: { device: device.id, camera, ...(second ? { model: "shapes" } : {}) }, signal }),
     enabled: device.link === "online" && !!camera, refetchInterval: live ? 350 : false, refetchOnWindowFocus: false, retry: false, placeholderData: (old) => old, gcTime: 5_000,
   });
+  if (device.link !== "online") return <Empty title="Not connected" icon={<Camera />}>Connect it to see its pictures.</Empty>;
   if (!cameras.length) return <Empty title="No camera" icon={<Camera />}>This machine has no camera.</Empty>;
-  const s = seen.data;
+  const s = seen.data, flat = s?.depth === false; // an ordinary camera: nothing in its picture can be located
   return (
     <div className="grid gap-3 p-4">
       <div className="flex items-end gap-3">
@@ -38,15 +39,16 @@ export function Cameras({ device, cameras }: { device: Device; cameras: string[]
       </div>
       {seen.error && <Note tone="crit">{seen.error.message}</Note>}
       <div className="grid gap-2">
-        {([["Live", live, setLive], ["Mark what is found", boxes, setBoxes], ["Second opinion from the shape network", second, setSecond]] as const).map(([name, on, set]) => <label key={name} className="flex items-center justify-between gap-3">{name}<Switch checked={on} onCheckedChange={set} /></label>)}
+        {([["Live", live, setLive], ...(flat ? [] : [["Mark what is found", boxes, setBoxes], ["Second opinion from the shape network", second, setSecond]] as const)] as const).map(([name, on, set]) => <label key={name} className="flex items-center justify-between gap-3">{name}<Switch checked={on} onCheckedChange={set} /></label>)}
       </div>
-      {s && (s.objects.length ? (
+      {flat && <p className="text-ink-2">This camera measures no distance, so nothing can be located in its pictures.{live ? " It stays on while this page is open and live." : ""}</p>}
+      {s && !flat && (s.objects.length ? (
         <table className="w-full text-left text-xs [&_td]:border-t [&_td]:py-1.5 [&_th]:pb-1 [&_th]:font-medium [&_th]:text-ink-3">
           <thead><tr><th>Object</th><th className="text-right">Position</th></tr></thead>
           <tbody>{s.objects.map((o, i) => <tr key={i}><td>{o.label}{o.model_says && <span className="block text-ink-3">network: {o.model_says}, {num((o.model_score ?? 0) * 100, 0)}{"\u202f"}%</span>}</td><td className="tabular text-right align-top font-mono">{quantity(o.position, units, units.length === "mm" ? 0 : 3)}</td></tr>)}</tbody>
         </table>
       ) : <p className="text-ink-2">No coloured object is visible.</p>)}
-      {s && <p className="text-xs text-ink-3">{s.simulated ? "The picture is drawn by the simulator. " : ""}Found in {num(s.detect_ms, 0)}{"\u202f"}ms{s.classify_ms ? `, network ${num(s.classify_ms, 1)}\u202fms` : ""}.</p>}
+      {s && !flat && <p className="text-xs text-ink-3">{s.simulated ? "The picture is drawn by the simulator. " : ""}Found in {num(s.detect_ms, 0)}{"\u202f"}ms{s.classify_ms ? `, network ${num(s.classify_ms, 1)}\u202fms` : ""}.</p>}
     </div>
   );
 }

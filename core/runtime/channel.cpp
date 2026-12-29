@@ -48,6 +48,7 @@ void LineChannel::close(const std::string& reason) {
 void LineChannel::send(const std::string& line) {
   if (closed()) return;
   if (pending() + line.size() > kMaxPending) return close("peer is not reading");
+  if (sent_ > 65536 && sent_ > pending()) outbox_.erase(0, sent_), sent_ = 0;  // a reader who never quite catches up never empties it
   outbox_.append(line).push_back('\n');
   writable();
 }
@@ -70,7 +71,11 @@ void LineChannel::writable() {
       return close(std::string("write failed: ") + std::strerror(errno));
     }
   }
-  if (!pending()) outbox_.clear(), sent_ = 0;
+  if (!pending()) {
+    if (outbox_.capacity() > (1u << 20)) outbox_ = {};
+    else outbox_.clear();
+    sent_ = 0;
+  }
   update();
 }
 void LineChannel::readable() {

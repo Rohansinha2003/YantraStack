@@ -4,7 +4,7 @@ export PATH := $(CURDIR)/.venv/bin:$(PATH)
 export YANTRA_HOME ?= $(CURDIR)/.yantra
 JOBS ?= 4
 
-.PHONY: help setup build dev studio-dev simulate test lint package image test-image benchmark containers firmware firmware-tools studio clean
+.PHONY: help setup build dev studio-dev simulate test lint package image test-image benchmark load containers firmware firmware-tools studio clean
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -50,6 +50,9 @@ test-image: ## Boot the image from dist/ in virtual machines and try setup, upda
 
 benchmark: ## Measure how fast this computer does the usual things (about a minute)
 	$(PY) tests/benchmark.py
+
+load: ## See how it answers when many people watch it at once (about a minute)
+	$(PY) tests/load.py
 
 containers: ## Build the container image and test it, with monitoring and a hub (needs Docker)
 	scripts/test.sh containers

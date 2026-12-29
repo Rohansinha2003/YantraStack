@@ -35,7 +35,7 @@ INTERFACES: dict[str, Interface] = {
     "Motor": Interface("Drives single motors. Each reports its speed.", {"motors": {"*": "rad/s or m/s"}}, operations=("motor.*",)),
     "LiDAR": Interface("Measures distances around it in one plane, counterclockwise. A direction without an echo is empty.",
                        {"lidar": {"ranges": "m", "first_angle": "rad", "step": "rad", "range_max": "m"}}),
-    "Camera": Interface("Takes pictures. The query returns a PNG with its size and the name of the camera; without a name it uses the main one. Cameras that measure distance add a depth picture.", queries=("camera",)),
+    "Camera": Interface("Takes pictures. The query returns a PNG or JPEG with its size and the name of the camera; without a name it uses the main one. The picture may be smaller than wanted. Cameras that measure distance add a depth picture, and say where they are.", queries=("camera",)),
     "Gripper": Interface("Holds things.", {"tool": {"gripper": "m"}}, operations=("gripper.open", "gripper.close")),
     "RoboticArm": Interface("Moves a tool with several joints.", {"joints": {"*": "rad or m"}, "tool": {"position": "m", "orientation": "1"}},
                             ("frames", "locations"), ("arm.home", "arm.move_joints", "arm.move_to")),

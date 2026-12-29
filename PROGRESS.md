@@ -12,7 +12,7 @@ One section for each phase, updated when it ends. Test results are copied from r
 | 6 ROS 2 | done with ROS 2 Jazzy on macOS |
 | 7 AI | done |
 | 8 Operating system | done for virtual machines with ARM processors; the image for PCs was started in an emulated PC, the system of the one for Raspberry Pi in a container, and none on a real computer |
-| 9 Production engineering | done, except for what needs GitHub, time or other people: the pipeline never ran there, and there were no load tests |
+| 9 Production engineering | done, except for what needs GitHub, time or other people: the pipeline never ran there, and nothing ran for weeks |
 | 10 Advanced robotics | fleet done; walking robots done in simulation; drivers for Universal Robots and Unitree tested with stand-ins only |
 
 What is missing in all phases is the same: a physical robot, a physical board, a real camera. [ROADMAP.md](ROADMAP.md) puts them in an order.
@@ -23,7 +23,7 @@ What is missing in all phases is the same: a physical robot, a physical board, a
 
 **Files.** `core/`, `CMakeLists.txt`, `scripts/build.sh`, `packages/schemas/`, `packages/protocols/`.
 
-**Tests.** `core/tests/core_test.cpp` (26 cases) and `tests/integration/test_runtime.py`: crash and power loss, a full disk, a frozen or unplugged board, stale commands, exclusive use, arming. All pass.
+**Tests.** `core/tests/core_test.cpp` (27 cases) and `tests/integration/test_runtime.py`: crash and power loss, a full disk, a frozen or unplugged board, stale commands, exclusive use, arming. All pass.
 
 **Limits.** This phase was finished on macOS. The Linux code paths (bubblewrap, discovery) came later and are part of phase 8.
 
@@ -71,9 +71,9 @@ What is missing in all phases is the same: a physical robot, a physical board, a
 
 **Files.** `apps/studio/`: Next.js 16 exported as plain files, which the service delivers itself. No cloud and no second server.
 
-**Tests.** 64 unit tests, and 52 tests in a real browser against a real service. Seven of those open every page in three widths and both colour schemes and check it with axe-core. They found, among others, a page that crashed for machines that were never connected, a list of tasks that filled up by checking, and a tab bar that broke with the newest Chrome. All pass now.
+**Tests.** 64 unit tests, and 53 tests in a real browser against a real service, in Chrome and in WebKit. Seven of those open every page in three widths and both colour schemes and check it with axe-core. They found, among others, a page that crashed for machines that were never connected, a list of tasks that filled up by checking, and a tab bar that broke with the newest Chrome. All pass now.
 
-**Limits.** Tested in Chrome only. The browser tests use the simulated machines and a test device that pretends to be hardware; no physical robot was shown.
+**Limits.** Not tested in Firefox or on a phone. The browser tests use the simulated machines and a test device that pretends to be hardware; no physical robot was shown.
 
 ## Phase 5: Simulation
 
@@ -145,7 +145,7 @@ What is missing in all phases is the same: a physical robot, a physical board, a
 | Tracker, 300 random runs at 30 pictures a second | error 63 % of a single measurement, no number lost |
 
 **Limits.**
-- All pictures come from the simulator. No real camera was used.
+- All pictures come from the simulator or are painted. The driver for ordinary cameras exists since 29 December, and was never used with one.
 - Claude and the local model server were tested against stand-ins only. There were no credentials here, so nothing is known about how well they interpret requests.
 - The offline rules understand a small English vocabulary and ask when a word is unknown.
 - There is no general object detector and no depth from a single ordinary picture.
@@ -182,7 +182,7 @@ What is missing in all phases is the same: a physical robot, a physical board, a
 
 **Found on the way.** The runtime reported the memory of its drivers as its own. Arguments of applications were not checked. The first dashboard had queries that gave no data. A file that is no key, once trusted, blocked every later check of a signature.
 
-**Limits.** The pipeline never ran on GitHub. No load test, no operation for weeks, no examination from outside.
+**Limits.** The pipeline never ran on GitHub. The load test has up to 45 people at one computer with two machines. No operation for weeks, no examination from outside.
 
 ## Phase 10: Advanced robotics
 

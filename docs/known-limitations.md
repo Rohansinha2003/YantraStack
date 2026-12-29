@@ -9,7 +9,7 @@ These parts are written and tested as far as that is possible without the real t
 - **Any physical robot.** The drivers for Universal Robots, Unitree and ROS 2 robots have only met programs that imitate them.
 - **Any physical board.** The firmware compiles for five boards. None of them ever ran it.
 - **A Raspberry Pi, a Jetson, a PC.** YantraStack ran on one Mac, in virtual machines with ARM processors, and for some minutes in an emulated PC.
-- **A real camera.** Every picture came from the simulation, which has even light and no noise.
+- **A real camera.** The driver for ordinary cameras was tested with painted pictures. Everything that finds objects only knows pictures from the simulation, which has even light and no noise.
 - **Claude and local language models.** There were no credentials here. The code that calls them was tested against stand-ins, so nothing is known about how well they understand requests.
 - **The pipeline on GitHub.** The workflows were checked with a tool, and never ran.
 - **Many users, many robots, many months.** The largest fleet had two computers. The longest run took 13 hours.
@@ -19,7 +19,7 @@ These parts are written and tested as far as that is possible without the real t
 ## Missing
 
 **Hardware**
-- No drivers for physical cameras, grippers, single motors, GPS or laser scanners, except through ROS 2. The interfaces `Motor` and `GPS` exist, and no shipped driver uses them.
+- No drivers for cameras with depth, grippers, single motors, GPS or laser scanners, except through ROS 2. An ordinary camera shows pictures, and nothing can be located in them. The interfaces `Motor` and `GPS` exist, and no shipped driver uses them.
 - The firmware reads. It cannot drive motors, servos or other outputs, and does not read I2C or SPI sensors.
 - No CAN bus and no micro-ROS.
 - Arms of Universal Robots: no gripper, no force control, no straight movements, and nothing notices an object in the way.
@@ -52,7 +52,7 @@ These parts are written and tested as far as that is possible without the real t
 - **On a Mac, the sandbox is weaker** than on Linux. An application cannot read your files, but it can read files of the system.
 - **In a container, applications need an extra permission.** See [containers.md](containers.md#applications-inside-the-container).
 - **After a restore on another computer**, stored secrets have to be entered again, and the computer has to join its fleet again.
-- **Studio was tested in Chrome only.** It should work in other current browsers.
+- **Studio was tested in Chrome and in WebKit**, the engine of Safari, on a Mac. The Firefox of the test tool did not start on the Mac used here, so nothing is known about Firefox. It was never opened on a phone.
 - **Not every URDF file can be imported.** Closed chains, joints that mimic others, and meshes that are not STL or OBJ are refused with a reason; see [simulation.md](simulation.md#your-own-robot-from-urdf).
 - **`base.drive` and `base.turn` do not look for a way around.** They stop in front of what is in the way.
 

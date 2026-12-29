@@ -92,6 +92,15 @@ def test_seeing_and_following(admin, arm):
     refused(admin.get("/api/v1/ai/see", params={"device": "uno"}), 400, "NOT_SUPPORTED")
 
 
+def test_an_ordinary_camera_shows_pictures_and_locates_nothing(admin):
+    ok(admin.post("/api/v1/devices", json={"id": "eye", "driver": "painted-camera"}), 201)
+    ok(admin.post("/api/v1/devices/eye/connect"))
+    seen = ok(admin.get("/api/v1/ai/see", params={"device": "eye"}))
+    assert (seen["camera"], seen["depth"], seen["objects"], seen["width"], seen["height"]) == ("main", False, [], 640, 360) and seen["image"]
+    refused(admin.get("/api/v1/ai/see", params={"device": "eye", "camera": "top"}), 404, "UNKNOWN_CAMERA")
+    refused(admin.get("/api/v1/ai/track", params={"device": "eye"}), 400, "NO_DEPTH")
+
+
 def test_models_over_the_api(api, admin, tmp_path):
     [shapes] = ok(admin.get("/api/v1/ai/models"))
     assert shapes["name"] == "shapes" and shapes["measured"]["on_the_simulated_work_cell"]["accuracy"] > 0.9

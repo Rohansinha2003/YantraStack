@@ -8,7 +8,7 @@ import { Diagnostics } from "@/components/device/diagnostics";
 import { DriverPanel } from "@/components/device/driver";
 import { Firmware } from "@/components/device/firmware";
 import { DeviceHistory } from "@/components/device/history";
-import { Overview } from "@/components/device/overview";
+import { describe, Overview } from "@/components/device/overview";
 import { Readings } from "@/components/device/readings";
 import { Safety } from "@/components/device/safety";
 import { HardwareTree, type Port } from "@/components/device/tree";
@@ -19,6 +19,7 @@ import { Page } from "@/components/shell/shell";
 import { Button } from "@/components/ui/button";
 import { Dialog, Menu } from "@/components/ui/overlay";
 import { Empty, Loaded, State, TabPanel, Tabs } from "@/components/ui/panel";
+import { Cameras } from "@/components/workspace/cameras";
 import { useAction, useCan, useDevices, yantra } from "@/lib/api";
 import { condition, isRobot, kindOf, modelOf, type Device } from "@/lib/words";
 
@@ -34,7 +35,7 @@ export function Devices() {
           <HardwareTree devices={devices.data} chosen={device?.id ?? null} onChoose={choose} onAdd={(p) => { setPort(p); setAdding("1"); }} />
         </div>
         {device ? <Details key={device.id} device={device} onRemoved={() => choose(null)} /> : (
-          <div className="grid flex-1 place-items-center"><Loaded query={devices} what="The devices">{() => <Empty title={id ? `There is no machine called ${id}` : "No machine yet"} icon={<Usb />}>Connect a board by USB, or add a simulated robot to try everything without hardware.</Empty>}</Loaded></div>
+          <div className="grid flex-1 place-items-center"><Loaded query={devices} what="The devices">{() => <Empty title={id ? `There is no machine called ${id}` : "No machine yet"} icon={<Usb />}>Connect a board or a camera by USB, or add a simulated robot to try everything without hardware.</Empty>}</Loaded></div>
         )}
       </div>
       <AddMachine open={adding !== null} port={port} onClose={() => { setAdding(null); setPort(undefined); }} onAdded={(added) => { choose(added); link.mutate(added); }} />
@@ -59,10 +60,11 @@ function Details({ device: d, onRemoved }: { device: Device; onRemoved: () => vo
         </div>
       </header>
       <Tabs value={tab} onChange={setTab} className="flex-1" bar="bg-surface px-5" tabs={[
-        { value: "overview", label: "Overview" }, { value: "sensors", label: "Sensors", hidden: !d.interfaces.includes("Sensor") }, { value: "driver", label: "Driver" }, { value: "firmware", label: "Firmware" }, { value: "history", label: "History" }, { value: "diagnostics", label: "Diagnostics" }, { value: "safety", label: "Safety" },
+        { value: "overview", label: "Overview" }, { value: "sensors", label: "Sensors", hidden: !d.interfaces.includes("Sensor") }, { value: "camera", label: "Camera", hidden: isRobot(d) || !d.interfaces.includes("Camera") }, { value: "driver", label: "Driver" }, { value: "firmware", label: "Firmware" }, { value: "history", label: "History" }, { value: "diagnostics", label: "Diagnostics" }, { value: "safety", label: "Safety" },
       ]}>
         <TabPanel value="overview" className="p-5"><Overview device={d} /></TabPanel>
         <TabPanel value="sensors" className="p-5"><Readings device={d} /></TabPanel>
+        <TabPanel value="camera" className="max-w-3xl p-1"><Cameras key={d.link} device={d} cameras={describe(d)?.cameras ?? []} /></TabPanel>
         <TabPanel value="driver" className="p-5"><DriverPanel name={d.driver} /></TabPanel>
         <TabPanel value="firmware" className="p-5"><Firmware device={d} /></TabPanel>
         <TabPanel value="history" className="p-5"><DeviceHistory id={d.id} /></TabPanel>

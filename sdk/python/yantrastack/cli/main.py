@@ -7,6 +7,7 @@ import json
 import os
 import platform
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -258,9 +259,13 @@ def cmd_discover(a: Args) -> None:
             time.sleep(1.5)  # the first scan takes a moment
             ports = r.call("devices.discover")
     show.data(ports, show.table(["port", "looks like", "serial number", "registered as"], [
-        (p["path"], " or ".join(m["name"] for m in p["matches"]) or p["product"] or "unknown", p["serial"], p["device"]) for p in ports], "No USB serial devices found."))
+        (p["path"], " or ".join(m["name"] for m in p["matches"]) or p["product"] or "unknown", p.get("serial"), p["device"]) for p in ports], "No USB serial devices and no cameras found."))
     for p in ports:
-        if p["matches"] and not p["device"]:
+        if p["kind"] == "camera" and p["matches"] and not p["device"]:
+            show.note(f"\nAdd the camera with the following. That switches it on for a moment:\n  yantra devices add camera-1 --driver {p['matches'][0]['driver']} --set port={shlex.quote(p['path'])}")
+            break
+    for p in ports:
+        if p["kind"] == "serial" and p["matches"] and not p["device"]:
             show.note(f"\nIf it runs Yantra Micro firmware, add it with:\n  yantra devices add board-1 --driver {p['matches'][0]['driver']} --set port={p['path']}")
             break
 
@@ -840,7 +845,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = act("arm", "allow a commissioned machine to move for a short time", parents=[yes])
     p.add_argument("device")
     p.add_argument("--ttl", type=int, default=60, help="for how many seconds (60)")
-    add("discover", cmd_discover, "find USB devices")
+    add("discover", cmd_discover, "find boards and cameras")
     p = add("connect", cmd_devices, "connect a device")
     p.set_defaults(action="connect")
     p.add_argument("device")
@@ -906,7 +911,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--hardware", action="store_true", help="confirm that a physical machine may move")
     p = add("see", cmd_see, "find objects in a robot's camera picture")
     p.add_argument("device", nargs="?", default="sim-arm-01")
-    p.add_argument("--camera", default="top", help="which of its cameras (top)")
+    p.add_argument("--camera", default="", help="which of its cameras (the one above the scene, or the only one)")
     p.add_argument("--model", default="", help="also ask a model for the shapes, such as shapes")
     p.add_argument("--save", metavar="FILE.png", help="keep the picture with the results drawn into it")
     act = actions(add("models", cmd_models, "manage AI models on this computer"))

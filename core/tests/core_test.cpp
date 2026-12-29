@@ -436,6 +436,32 @@ TEST_CASE("the message channel survives split, joined and oversized input") {
   CHECK(closed == "peer closed");
   ::close(b[0]);
 }
+TEST_CASE("a reader that is always a little behind costs no more memory than what it has not read") {
+  Loop loop;
+  int a[2], b[2];
+  REQUIRE(::pipe(a) == 0);
+  REQUIRE(::pipe(b) == 0);
+  auto channel = LineChannel::open(loop, a[0], b[1]);
+  const std::string line(9999, 'x');
+  std::string chunk(200000, 0);
+  for (int i = 0; i < 100; ++i) channel->send(line);  // 1 MB, more than the pipe holds
+  size_t most = 0, passed = 0;
+  for (int i = 0; i < 3000; ++i) {  // 30 MB go through, and the buffer is never empty
+    channel->send(line);
+    for (size_t left = line.size() + 1; left;) {
+      ssize_t n = ::read(b[0], chunk.data(), std::min(left, chunk.size()));
+      REQUIRE(n > 0);
+      left -= static_cast<size_t>(n), passed += static_cast<size_t>(n);
+    }
+    REQUIRE(channel->pending() > 0);
+    most = std::max(most, channel->held());
+  }
+  CHECK(passed == 30000000);
+  CHECK(most < 4000000);
+  CHECK_FALSE(channel->closed());
+  ::close(a[1]);
+  ::close(b[0]);
+}
 TEST_CASE("wildcards") {
   CHECK(glob_match("task.*", "task.state"));
   CHECK(glob_match("*", ""));

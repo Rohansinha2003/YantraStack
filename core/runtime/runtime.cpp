@@ -321,9 +321,12 @@ void Runtime::device_methods() {
     json drivers = devices_->drivers(), devices = devices_->list();
     for (json port : ports_) {
       json matches = json::array();
-      for (auto& d : drivers)
+      for (auto& d : drivers) {
         for (auto& u : d.value("usb", json::array()))
           if (port.value("vid", "?") == u.value("vid", "") && port.value("pid", "?") == u.value("pid", "")) matches.push_back({{"driver", d["name"]}, {"name", u.value("name", d["name"])}});
+        for (auto& kind : d.value("finds", json::array()))
+          if (kind == port.value("kind", "serial")) matches.push_back({{"driver", d["name"]}, {"name", port.value("product", d["name"].get<std::string>())}});
+      }
       port["matches"] = matches;
       port["device"] = nullptr;
       for (auto& d : devices)

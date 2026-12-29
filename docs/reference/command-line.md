@@ -15,7 +15,7 @@ On a computer that was set up with the system image or the installer there are t
 | [`yantra doctor`](#yantra-doctor) | check the installation |
 | [`yantra studio`](#yantra-studio) | open Yantra Studio in the browser |
 | [`yantra devices`](#yantra-devices) | list and manage devices |
-| [`yantra discover`](#yantra-discover) | find USB devices |
+| [`yantra discover`](#yantra-discover) | find boards and cameras |
 | [`yantra connect`](#yantra-connect) | connect a device |
 | [`yantra drivers`](#yantra-drivers) | list, check and install drivers |
 | [`yantra apps`](#yantra-apps) | install and run applications |
@@ -209,7 +209,7 @@ yantra devices arm [--yes] [--ttl TTL] DEVICE
 
 ## yantra discover
 
-Find USB devices.
+Find boards and cameras.
 
 ```text
 yantra discover
@@ -446,7 +446,7 @@ yantra see [--camera CAMERA] [--model MODEL] [--save FILE.png] [DEVICE]
 | Argument | Meaning | Choices |
 |---|---|---|
 | `DEVICE` |  |  |
-| `--camera` | which of its cameras (top) |  |
+| `--camera` | which of its cameras (the one above the scene, or the only one) |  |
 | `--model` | also ask a model for the shapes, such as shapes |  |
 | `--save` | keep the picture with the results drawn into it |  |
 

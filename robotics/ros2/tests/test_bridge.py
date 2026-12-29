@@ -220,6 +220,17 @@ def test_pictures_fit_their_camera_frame(world, arm):
     assert red > 1.5 * max(green, blue) and metres[int(v / w), int(u / w)] == pytest.approx(w, abs=0.05)
 
 
+def test_an_ordinary_camera_has_pictures_and_no_place(world):
+    world.device("eye-1", "painted-camera")
+    program = world.launch("yantra_bridge", "robot.launch.py", device="eye-1", namespace="eye")
+    try:
+        picture, info = world.heard(Image, "eye/main/image_raw"), world.heard(CameraInfo, "eye/main/camera_info")
+        assert picture.encoding == "bgr8" and (picture.width, picture.height) == (info.width, info.height) and max(picture.data) > 200
+        assert not any(info.k), "zeros mean that it is not calibrated"
+    finally:
+        world.end(program)
+
+
 def test_walking_robots_have_all_their_links_in_the_right_place(world):
     robot = world.device("sim-quadruped-01", "sim-mobile", model="quadruped")
     program = world.launch("yantra_bridge", "robot.launch.py", device="sim-quadruped-01", robot="quadruped", namespace="dog", frame_prefix="dog/")

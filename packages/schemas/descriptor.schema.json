@@ -8,6 +8,7 @@
     "manufacturer": {"type": "string"}, "model": {"type": "string"}, "hardware_revision": {"type": "string"}, "firmware_version": {"type": "string"},
     "serial": {"type": ["string", "null"]}, "protocol": {"type": "string"}, "simulated": {"type": "boolean"},
     "frames": {"type": "array", "items": {"type": "string"}},
+    "cameras": {"type": "array", "items": {"type": "string"}, "description": "Names of its cameras, if it has no 3D model that lists them"},
     "interfaces": {"type": "array", "items": {"type": "string"}, "description": "Only for a device that offers fewer than its driver's manifest declares"}, "units": {"type": "object"}, "limits": {"type": "object"},
     "calibration": {
       "type": "object", "required": ["status", "revision"],

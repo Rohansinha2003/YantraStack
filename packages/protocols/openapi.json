@@ -3221,7 +3221,7 @@
       },
       "PortOut": {
         "additionalProperties": true,
-        "description": "A USB serial port, the drivers that may fit, and the device that already uses it.",
+        "description": "A USB serial port or a camera, the drivers that may fit, and the device that already uses it.",
         "properties": {
           "device": {
             "anyOf": [
@@ -3234,6 +3234,14 @@
             ],
             "title": "Device"
           },
+          "kind": {
+            "enum": [
+              "serial",
+              "camera"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
           "matches": {
             "items": {
               "$ref": "#/components/schemas/PortMatch"
@@ -3244,10 +3252,23 @@
           "path": {
             "title": "Path",
             "type": "string"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
           }
         },
         "required": [
+          "kind",
           "path",
+          "product",
           "matches",
           "device"
         ],
@@ -3976,6 +3997,11 @@
             ],
             "title": "Classify Ms"
           },
+          "depth": {
+            "description": "Whether the camera measures distance. Without it nothing can be located, and no objects are looked for.",
+            "title": "Depth",
+            "type": "boolean"
+          },
           "detect_ms": {
             "title": "Detect Ms",
             "type": "number"
@@ -4013,6 +4039,7 @@
           "device",
           "camera",
           "simulated",
+          "depth",
           "width",
           "height",
           "image",
@@ -5488,7 +5515,7 @@
     },
     "/api/v1/ai/see": {
       "get": {
-        "description": "Take a picture and find coloured objects in it. With `model`, a network gives a second opinion on each shape.",
+        "description": "Take a picture and find coloured objects in it, if the camera measures distance. With `model`, a network gives a second opinion on each shape.",
         "operationId": "see",
         "parameters": [
           {
@@ -5505,7 +5532,7 @@
             "name": "camera",
             "required": false,
             "schema": {
-              "default": "top",
+              "default": "",
               "title": "Camera",
               "type": "string"
             }
@@ -5630,7 +5657,7 @@
             "name": "camera",
             "required": false,
             "schema": {
-              "default": "top",
+              "default": "",
               "title": "Camera",
               "type": "string"
             }
@@ -6668,7 +6695,7 @@
     },
     "/api/v1/devices/discover": {
       "get": {
-        "description": "USB serial ports that are plugged in now, and the drivers that may fit.",
+        "description": "Boards on USB serial ports and cameras that are there now, and the drivers that may fit. Nothing is opened or switched on.",
         "operationId": "discover_ports",
         "responses": {
           "200": {

@@ -71,7 +71,7 @@ def ask(runtime: Runtime, a: Any) -> None:
 def see(runtime: Runtime, a: Any) -> None:
     robot = Robot.connect(a.device, runtime)
     frame = grab(robot, a.camera)
-    found = detect(frame)
+    found = detect(frame) if frame.depth is not None else []
     second = classify(Registry().load(a.model), frame.bgr, found) if a.model else [None] * len(found)
     out, rows = [], []
     for d, extra in zip(found, second, strict=True):
@@ -86,8 +86,10 @@ def see(runtime: Runtime, a: Any) -> None:
             cv2.putText(picture, d.label, (x0, max(12, y0 - 7)), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1, cv2.LINE_AA)
         if not cv2.imwrite(a.save, picture):
             raise YantraError("INVALID_REQUEST", f"{a.save} cannot be written. Use a name that ends in .png or .jpg.")
-    title = f"{len(found)} object{'' if len(found) == 1 else 's'} in the {'simulated ' if frame.simulated else ''}picture of {a.camera}"
-    show.data({"device": robot.id, "camera": a.camera, "simulated": frame.simulated, "objects": out},
+    title = f"{len(found)} object{'' if len(found) == 1 else 's'} in the {'simulated ' if frame.simulated else ''}picture of {frame.camera}"
+    if frame.depth is None:
+        title = "This camera measures no distance, so nothing can be located in its pictures." + (f" The picture is in {a.save}." if a.save else " Save the picture with --save FILE.")
+    show.data({"device": robot.id, "camera": frame.camera, "depth": frame.depth is not None, "simulated": frame.simulated, "objects": out},
               title + ("\n" + show.table(["OBJECT", "CENTRE", "SIZE", "FIT", *(["MODEL SAYS"] if a.model else [])], rows) if rows else ""))
 
 

@@ -39,7 +39,7 @@ export class Yantra {
   upload<P extends PathOf<"post">>(path: P, file: Blob | Uint8Array<ArrayBuffer>, signal?: AbortSignal): Promise<Reply<P, "post">>;
   /** A robot or board by its ID. Connects it first if necessary. */
   async connect(id: string): Promise<Robot>;
-  /** Registered devices, and USB serial ports that are not in use yet. */
+  /** Registered devices, and boards and cameras that are not in use yet. */
   async discover(): Promise<{ devices: Schemas["DeviceOut"][]; ports: Record<string, unknown>[] }>;
   /** Ends the live connection. Requests still work afterwards. */
   close(): void;

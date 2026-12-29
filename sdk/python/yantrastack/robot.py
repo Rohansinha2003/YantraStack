@@ -199,7 +199,7 @@ class Robot:
 
     @staticmethod
     def discover(runtime: Runtime | None = None) -> list[Json]:
-        """Registered devices, and USB serial ports that are not in use yet."""
+        """Registered devices, and boards and cameras that are not in use yet."""
         runtime = runtime or Runtime()
         devices = [{"id": d["id"], "driver": d["driver"], "link": d["link"], "simulated": d["simulated"]} for d in runtime.call("devices.list")]
         return devices + [{"id": None, **p} for p in runtime.call("devices.discover") if not p["device"]]

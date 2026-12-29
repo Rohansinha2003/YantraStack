@@ -109,7 +109,7 @@ export function sentence(e: EventLike): string {
     case "app.installed": return consoleOf(String(d["app"])) ? `${program(String(d["app"]))} was prepared` : `${d["app"]} ${d["version"]} was installed`;
     case "app.removed": return `${program(String(d["app"]))} was removed`;
     case "config.changed": return `The setting ${d["key"]} was changed`;
-    case "discovery.changed": { const n = (d["ports"] as unknown[] | undefined)?.length ?? 0; return n ? `USB serial ports changed: ${num(n)} found` : "No USB serial port is connected"; }
+    case "discovery.changed": { const n = (d["ports"] as unknown[] | undefined)?.length ?? 0; return n ? `Boards and cameras changed: ${num(n)} found` : "No board and no camera is connected"; }
     case "system.started": return `The runtime started (${d["version"]})`;
     case "system.stopping": return "The runtime is stopping";
     default: return `${e.topic} from ${e.source}`;

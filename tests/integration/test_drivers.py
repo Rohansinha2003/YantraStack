@@ -1,13 +1,16 @@
 """Every driver that comes with YantraStack keeps the promises of the conformance suite, and the computer drivers work in a runtime."""
 
 import json
+import sys
 
 import pytest
 import yantrastack as y
 from conftest import ROOT, Daemon, raises
+from yantra_ai.vision import detect, grab
 from yantrastack import conformance
 
-DRIVERS = [*sorted(p.parent for p in (ROOT / "drivers").rglob("driver.json")), ROOT / "tests/drivers/minimal"]
+CAMERA = ROOT / "drivers/cameras/camera"  # never started here: that would switch on the camera of whoever runs the tests
+DRIVERS = [*sorted(p.parent for p in (ROOT / "drivers").rglob("driver.json") if p.parent != CAMERA), ROOT / "tests/drivers/minimal", ROOT / "tests/drivers/painted-camera"]
 MODELS = [("sim-arm", "scara"), ("sim-arm", "gantry"), ("sim-mobile", "quadruped")]  # besides the usual one
 
 
@@ -71,3 +74,32 @@ def test_this_computer_is_real_hardware_that_only_reads(runtime):
     assert all(0 <= sensors[k]["value"] <= 100 for k in ("processor", "memory", "disk"))
     assert not any(here.describe(c)["physical_motion"] for c in here.capabilities()), "no approval is needed to look at a computer"
     assert ("Battery" in here.interfaces) == ("battery" in here.read())
+
+
+def test_an_ordinary_camera_from_plugging_in_to_pulling_the_plug(home):
+    """The list of what is plugged in comes from a stand-in, so that this computer's own camera stays off."""
+    plug, python = home / "plug", home / "python"
+    plug.touch()
+    (home / "ports.json").write_text(json.dumps({"ports": [{"kind": "camera", "path": "painted", "product": "Painted camera"}, {"kind": "serial", "path": "/dev/none", "vid": "ffff", "pid": "ffff", "product": None}]}) + "\n")
+    python.write_text(f'#!/bin/sh\ncase "$*" in *yantrastack.discovery*) cat "{home}/ports.json"; exec cat >/dev/null;; esac\nexec "{sys.executable}" "$@"\n')
+    python.chmod(0o755)
+    d = Daemon(home, {"runtime.python": str(python), "runtime.discovery": True}).start()
+    try:
+        runtime = d.connect()
+        camera, board = Daemon.until(lambda: runtime.call("devices.discover"))
+        assert {"driver": "camera", "name": "Painted camera"} in camera["matches"] and camera["device"] is None and board["matches"] == []
+        runtime.call("devices.add", device="eye", driver="painted-camera", config={"port": "painted", "plug": str(plug)})
+        assert runtime.call("devices.discover")[0]["device"] == "eye"
+        eye = y.Robot.connect("eye", runtime)
+        assert eye.info["model"] == "Painted camera" and eye.info["cameras"] == ["main"] and eye.capabilities() == []
+        frame = grab(eye)
+        assert frame.camera == "main" and frame.depth is None and frame.bgr.shape == (360, 640, 3) and frame.bgr[30, :, 2].max() > 200
+        with raises("NO_DEPTH"):
+            detect(frame)
+        plug.unlink()
+        Daemon.until(lambda: runtime.call("devices.get", device="eye")["link"] != "online")
+        plug.touch()
+        Daemon.until(lambda: runtime.call("devices.get", device="eye")["link"] == "online", 30)
+        assert grab(eye).bgr.any()
+    finally:
+        d.stop()

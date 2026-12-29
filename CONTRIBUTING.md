@@ -24,7 +24,7 @@ make lint       # style and types only
 | `starter` | The first prototype, which has to go on working | Node |
 | `lint` | ruff, mypy, shellcheck | – |
 | `typescript`, `studio` | Types and unit tests | Node |
-| `e2e` | Studio in a browser against a real service, with checks for accessibility | Chrome |
+| `e2e` | Studio in a browser against a real service, with checks for accessibility | Chrome. With `E2E_BROWSER=webkit` the engine of Safari, after `npx playwright install webkit` |
 | `containers` | Image, monitoring, a hub with TLS and PostgreSQL. Only when asked for | Docker |
 
 Not part of `make test`: `scripts/ros2.sh test` (5 GB of ROS), `make firmware` (compilers for the boards), and `make test-image` (an image, and virtual machines).

@@ -17,7 +17,7 @@ An interface is a promise. A device that names one reports these channels in the
 | `Encoder` | Measures how far its axes have turned or moved. | `encoders`: any name (rad or m) | – | – |
 | `Motor` | Drives single motors. Each reports its speed. | `motors`: any name (rad/s or m/s) | – | `motor.*` |
 | `LiDAR` | Measures distances around it in one plane, counterclockwise. A direction without an echo is empty. | `lidar`: ranges (m), first_angle (rad), step (rad), range_max (m) | – | – |
-| `Camera` | Takes pictures. The query returns a PNG with its size and the name of the camera; without a name it uses the main one. Cameras that measure distance add a depth picture. | – | `camera` | – |
+| `Camera` | Takes pictures. The query returns a PNG or JPEG with its size and the name of the camera; without a name it uses the main one. The picture may be smaller than wanted. Cameras that measure distance add a depth picture, and say where they are. | – | `camera` | – |
 | `Gripper` | Holds things. | `tool`: gripper (m) | – | `gripper.open`, `gripper.close` |
 | `RoboticArm` | Moves a tool with several joints. | `joints`: any name (rad or m)<br>`tool`: position (m), orientation (no unit) | `frames`, `locations` | `arm.home`, `arm.move_joints`, `arm.move_to` |
 | `MobileBase` | Drives itself over the floor. | `base`: position (m), heading (rad), speed (m/s), turn_rate (rad/s)<br>`odometry`: position (m), heading (rad) | `frames`, `locations`, `map` | `base.*` |

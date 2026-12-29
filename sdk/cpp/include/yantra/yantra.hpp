@@ -164,7 +164,7 @@ class Task {
 class Robot {
  public:
   static Robot connect(const std::string& device, std::shared_ptr<Runtime> runtime = nullptr);
-  /// Registered devices, and USB serial ports that are not in use yet.
+  /// Registered devices, and boards and cameras that are not in use yet.
   static json discover(Runtime& runtime);
 
   [[nodiscard]] std::string id() const { return info_.at("id"); }

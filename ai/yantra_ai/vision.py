@@ -12,6 +12,7 @@ from typing import Any
 
 import cv2
 import numpy as np
+from yantrastack.errors import YantraError
 
 Json = dict[str, Any]
 Array = np.ndarray
@@ -22,7 +23,7 @@ COLOURS: dict[str, list[tuple[int, int]]] = {"red": [(0, 5), (172, 179)], "orang
 
 @dataclass
 class Frame:
-    """A camera picture together with the camera's position and optics."""
+    """A camera picture, and the camera's position and optics if they are known: ``focal`` is 0 when they are not."""
 
     bgr: Array
     depth: Array | None  # metres along the viewing direction
@@ -42,7 +43,11 @@ class Frame:
                 raise ValueError("The picture cannot be read.")
             return image
         depth = decode(j["depth"], cv2.IMREAD_UNCHANGED).astype(np.float32) / 10000 if "depth" in j else None
-        return cls(decode(j["image"], cv2.IMREAD_COLOR), depth, j["focal_px"], (j["centre_px"][0], j["centre_px"][1]), np.array(j["position"]["value"]), np.array(j["rotation"]).reshape(3, 3), j["time_s"], j["simulated"], j["camera"])
+        if "rotation" in j:
+            focal, centre, position, rotation = j["focal_px"], (j["centre_px"][0], j["centre_px"][1]), np.array(j["position"]["value"]), np.array(j["rotation"]).reshape(3, 3)
+        else:  # an ordinary camera that nobody has measured: a picture to look at
+            depth, focal, centre, position, rotation = None, 0.0, (j["width"] / 2, j["height"] / 2), np.zeros(3), np.eye(3)
+        return cls(decode(j["image"], cv2.IMREAD_COLOR), depth, focal, centre, position, rotation, j["time_s"], j["simulated"], j["camera"])
 
     def project(self, point: Array) -> tuple[float, float]:
         """Pixel at which a point in the world appears."""
@@ -86,9 +91,9 @@ class Detection:
                 "position": {"value": [round(float(v), 4) for v in self.position], "unit": "m", "frame": "world"}, "size": {"value": [round(float(v), 4) for v in self.size], "unit": "m"}}
 
 
-def grab(robot: Any, camera: str = "top", width: int = 640, height: int = 480) -> Frame:
-    """Take a picture with depth."""
-    return Frame.from_json(robot.query("camera", name=camera, width=width, height=height, depth=True))
+def grab(robot: Any, camera: str = "", width: int = 640, height: int = 480) -> Frame:
+    """Take a picture, with depth if the camera measures it. Without a name: the camera above the scene, or the only one."""
+    return Frame.from_json(robot.query("camera", name=camera or robot.info.get("cameras", ["top"])[0], width=width, height=height, depth=True))
 
 
 def colour_mask(hsv: Array, colour: str) -> Array:
@@ -106,7 +111,7 @@ def detect(frame: Frame, *, smallest: float = 0.012, largest: float = 0.15, ceil
     part of the machine.
     """
     if frame.depth is None:
-        raise ValueError("Measuring positions needs a picture with depth.")
+        raise YantraError("NO_DEPTH", "This camera measures no distance, so nothing can be located in its pictures.")
     hsv = cv2.cvtColor(frame.bgr, cv2.COLOR_BGR2HSV)
     found = []
     for colour in COLOURS:

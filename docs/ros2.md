@@ -51,6 +51,8 @@ The node `yantra_discovery` publishes all devices (`yantra/devices`), the events
 scripts/ros2.sh run ros2 run yantra_bridge yantra_discovery
 ```
 
+**An [ordinary camera](../drivers/cameras/camera/README.md)** appears as `main/image_raw`. Nobody has calibrated it, so its `camera_info` holds zeros, and it has no place in TF.
+
 **Speeds on `cmd_vel` have to keep coming.** The bridge passes them on with their time. Old ones are refused, and the robot stops when they stop. When the bridge itself ends, the robot stops too.
 
 **Physical machines** are read only, until you launch with `hardware:=true` *and* somebody has armed the machine.

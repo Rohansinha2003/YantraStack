@@ -95,7 +95,7 @@ class RobotNode(Node):  # type: ignore[misc]
         if "Camera" in kinds:
             self.camera_size = {"width": int(option("camera_width", 640)), "height": int(option("camera_height", 480)), "depth": bool(option("camera_depth", True))}
             period = 1 / float(option("camera_hz", 2.0))
-            for name in option("cameras", "").split():
+            for name in option("cameras", " ".join(self.robot.info.get("cameras", []))).split():
                 self.offer_camera(name, period)
         still = list(c.fixed_frames(self.robot.query("frames"), self.described)) if kinds & {"RoboticArm", "MobileBase", "HumanoidRobot"} else []
         if still:
@@ -191,7 +191,8 @@ class RobotNode(Node):  # type: ignore[misc]
             now = self.get_clock().now().to_msg()  # the picture shows the state when it was asked for
             try:
                 shot = self.robot.query("camera", name=name, **{**self.camera_size, "depth": deep})
-                self.moving.sendTransform(self.message(TransformStamped, c.camera_transform(shot, frame), now))
+                if "rotation" in shot:  # an ordinary camera does not know where it is
+                    self.moving.sendTransform(self.message(TransformStamped, c.camera_transform(shot, frame), now))
                 info.publish(self.message(CameraInfo, c.camera_info(shot, frame), now))
                 colour.publish(image("bgr8", cv2.imdecode(np.frombuffer(base64.b64decode(shot["image"]), np.uint8), cv2.IMREAD_COLOR), now))
                 if "depth" in shot:

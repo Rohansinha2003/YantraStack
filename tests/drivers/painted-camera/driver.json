@@ -1,0 +1,7 @@
+{
+  "schema": "yantra.driver/v1", "name": "painted-camera", "version": "1.0.0", "publisher": "Tests",
+  "description": "The driver for ordinary cameras with painted pictures instead of a camera.",
+  "runtime": "python", "entrypoint": "driver.py", "protocol": 1, "platforms": ["any"],
+  "interfaces": ["SimulatedDevice", "Device", "Camera"], "simulated": true, "capabilities": [], "finds": ["camera"],
+  "config": {"port": {"type": "string"}, "width": {"type": "integer"}, "height": {"type": "integer"}, "plug": {"type": "string", "help": "The camera works as long as this file exists"}}
+}

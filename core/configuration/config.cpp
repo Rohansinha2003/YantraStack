@@ -22,7 +22,7 @@ const std::vector<Setting>& settings() {
       {"runtime.cancel_grace_ms", 3000, 100, 60000, false, "How long a driver may take to confirm a cancellation before the task is marked faulted."},
       {"runtime.python", "python3", 0, 0, false, "Python interpreter used for Python drivers and applications."},
       {"runtime.driver_paths", json::array(), 0, 0, true, "Extra folders searched for driver packages."},
-      {"runtime.discovery", true, 0, 0, true, "Watch for USB serial devices being plugged in or removed."},
+      {"runtime.discovery", true, 0, 0, true, "Watch for boards and cameras being plugged in or removed."},
       {"runtime.event_retention", 20000, 100, 5000000, false, "Number of system events kept on disk."},
       {"runtime.task_retention_days", 90, 1, 3650, false, "Finished tasks older than this are deleted."},
       {"safety.allow_physical_motion", false, 0, 0, false, "Allow commissioned physical devices to be armed. Off by default."},

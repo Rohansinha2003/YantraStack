@@ -31,7 +31,8 @@ What is done and what is next. [PROGRESS.md](PROGRESS.md) records each phase wit
 ## 4 Yantra Studio
 - [x] Dashboard, devices, robot workspace, tasks, console, applications, fleet, settings
 - [x] Unit tests, browser tests of every page, accessibility checks
-- [ ] Safari, Firefox and phones
+- [x] Chrome, and WebKit as the engine of Safari
+- [ ] Firefox and phones
 
 ## 5 Simulation
 - [x] Six-axis arm, SCARA, gantry, rover; planning, collision checks, sensors, replay, URDF import
@@ -47,7 +48,8 @@ What is done and what is next. [PROGRESS.md](PROGRESS.md) records each phase wit
 - [x] Vision, tracking, shape network, model registry
 - [x] Requests in words: offline rules, rehearsal, approval, report
 - [~] Claude and local model servers: tested against stand-ins only
-- [ ] A real camera, and a detector for objects in general
+- [~] Driver for ordinary cameras: tested with painted pictures, never with a camera
+- [ ] A detector for objects in general, trained with real pictures
 
 ## 8 Operating system
 - [x] Signed updates with rollback
@@ -60,7 +62,8 @@ What is done and what is next. [PROGRESS.md](PROGRESS.md) records each phase wit
 - [x] Containers, monitoring with alerts, a hub with TLS and PostgreSQL
 - [x] Benchmarks, test report, guides, security and safety documents
 - [~] Pipeline on GitHub: checked with a tool, never run
-- [ ] Load tests, weeks of operation, an examination from outside
+- [x] Load test: many people at one computer
+- [ ] Weeks of operation, fleets with many computers, an examination from outside
 
 ## 10 Advanced robotics
 - [x] Fleet: watch, stop and operate several computers from one of them

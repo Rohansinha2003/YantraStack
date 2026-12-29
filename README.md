@@ -81,7 +81,7 @@ The same program works with `sim-scara-01`. A machine that cannot do what is ask
 | | |
 |---|---|
 | Works, tested on macOS and Ubuntu 24.04 | Runtime, drivers for simulated machines, SDKs for Python and C++, API, simulation, vision, requests in words, fleet |
-| Works, tested on macOS | Studio (in Chrome), the SDK for TypeScript, ROS 2 |
+| Works, tested on macOS | Studio (in Chrome and WebKit), the SDK for TypeScript, ROS 2 |
 | Works, tested on Ubuntu 24.04 in virtual machines | System image for ARM64 with setup, updates, recovery and power cuts; containers, monitoring and hub |
 | Written, tested only with programs that imitate the machine | Drivers for Universal Robots, Unitree G1 and Go2, and mobile robots with ROS 2 |
 | Never run on the real thing | Firmware for Uno, Nano, Mega, ESP32 and STM32; the image for PCs (started in an emulated one) and the image for Raspberry Pi (its system started in a container) |

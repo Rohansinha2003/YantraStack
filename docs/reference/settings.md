@@ -12,7 +12,7 @@ Read and change them with `yantra config`, in Studio under Settings, or in `conf
 | `runtime.cancel_grace_ms` | How long a driver may take to confirm a cancellation before the task is marked faulted. | `3000` | 100 to 60000 | at once |
 | `runtime.python` | Python interpreter used for Python drivers and applications. | the Python of the installation | – | at once |
 | `runtime.driver_paths` | Extra folders searched for driver packages. | `[]` | – | at the next start |
-| `runtime.discovery` | Watch for USB serial devices being plugged in or removed. | `true` | – | at the next start |
+| `runtime.discovery` | Watch for boards and cameras being plugged in or removed. | `true` | – | at the next start |
 | `runtime.event_retention` | Number of system events kept on disk. | `20000` | 100 to 5e+06 | at once |
 | `runtime.task_retention_days` | Finished tasks older than this are deleted. | `90` | 1 to 3650 | at once |
 | `safety.allow_physical_motion` | Allow commissioned physical devices to be armed. Off by default. | `false` | – | at once |

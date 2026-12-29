@@ -39,7 +39,7 @@ In this order, because each step can prove the one after it wrong:
 3. **An outside developer** follows [the first hour](docs/onboarding.md) without help. What they get stuck on is the most valuable list of work.
 4. **One desktop arm in a laboratory, reading only.** Compare positions with the maker's display. Then supervised motion after the laboratory's safety review, step by step as in [safety.md](docs/safety.md).
 5. **The same application on an arm of another maker**, with only driver and calibration changes. This is the milestone that the whole project is about.
-6. **What the laboratory needs next**, probably a driver for a real camera and one for a gripper. Pictures of a real scene will need other vision models than the simulated ones.
+6. **What the laboratory needs next**, probably a driver for a camera with depth and one for a gripper. Pictures of a real scene will need other vision models than the simulated ones.
 7. **An examination of the security from outside**, before anybody uses it who does not know the authors.
 
 A public registry for applications, traffic control for fleets and more manufacturers wait until steps 4 and 5 are done.

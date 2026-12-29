@@ -40,7 +40,7 @@ Times that are integers count milliseconds since 1970. A value with a unit is an
 | `POST /api/v1/ai/proposals/{proposal}/reject` | Decide against a proposal. Nothing moves. | – | [ProposalOut](#proposalout) |
 | `POST /api/v1/ai/proposals/{proposal}/run` | Approve a proposal in your name and start it. Each step still passes every check of the runtime. | [Decide](#decide) | [ProposalOut](#proposalout) |
 | `GET /api/v1/ai/providers` | Who can turn words into steps, and what each one is told. | – | list of [ProviderOut](#providerout) |
-| `GET /api/v1/ai/see` | Take a picture and find coloured objects in it. With `model`, a network gives a second opinion on each shape. | `device`, `camera`?, `model`? | [SeenOut](#seenout) |
+| `GET /api/v1/ai/see` | Take a picture and find coloured objects in it, if the camera measures distance. With `model`, a network gives a second opinion on each shape. | `device`, `camera`?, `model`? | [SeenOut](#seenout) |
 | `GET /api/v1/ai/settings` | Who interprets requests in words, and with which model. | – | [AiSettings](#aisettings) |
 | `PUT /api/v1/ai/settings` | A model server must be in this network. Interpreters outside this computer only get what `GET /ai/providers` says. | [AiSettings](#aisettings) | [AiSettings](#aisettings) |
 | `GET /api/v1/ai/track` | Ask again and again to follow objects: each keeps its number while you do. Forgotten after 30 s without a question. | `device`, `camera`? | [TracksOut](#tracksout) |
@@ -70,7 +70,7 @@ Times that are integers count milliseconds since 1970. A value with a unit is an
 |---|---|---|---|
 | `GET /api/v1/devices` | Every registered device with what it offers and how it is. | – | list of [DeviceOut](#deviceout) |
 | `POST /api/v1/devices` | Register a device with a driver. Nothing is connected yet. | [NewDevice](#newdevice) | [DeviceOut](#deviceout) |
-| `GET /api/v1/devices/discover` | USB serial ports that are plugged in now, and the drivers that may fit. | – | list of [PortOut](#portout) |
+| `GET /api/v1/devices/discover` | Boards on USB serial ports and cameras that are there now, and the drivers that may fit. Nothing is opened or switched on. | – | list of [PortOut](#portout) |
 | `DELETE /api/v1/devices/{device}` | Forget a device. Its history stays. | – | [Done](#done) |
 | `GET /api/v1/devices/{device}` | One device with what it offers and how it is. | – | [DeviceOut](#deviceout) |
 | `POST /api/v1/devices/{device}/arm` | Allow a commissioned machine to move for a short time. | [Arm](#arm) | anything |
@@ -919,13 +919,15 @@ What the device answered. Its driver may add more, such as `tool_path` and `stag
 
 ### PortOut
 
-A USB serial port, the drivers that may fit, and the device that already uses it.
+A USB serial port or a camera, the drivers that may fit, and the device that already uses it.
 
 | Field | Type |
 |---|---|
 | `device` | string or null |
+| `kind` | one of `serial`, `camera` |
 | `matches` | list of [PortMatch](#portmatch) |
 | `path` | string |
+| `product` | string or null |
 
 ### ProposalOut
 
@@ -1102,6 +1104,7 @@ Days.
 |---|---|---|
 | `camera` | string |  |
 | `classify_ms` | number or null |  |
+| `depth` | boolean | Whether the camera measures distance. Without it nothing can be located, and no objects are looked for. |
 | `detect_ms` | number |  |
 | `device` | string |  |
 | `height` | integer |  |

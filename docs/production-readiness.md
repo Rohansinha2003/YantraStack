@@ -30,7 +30,7 @@ This list says what would have to be true, and what is. *Yes* means that there i
 | Failures are tried on purpose: crash, full disk, frozen driver, lost database, broken update | yes | The same report |
 | The pipeline runs these tests for every change | prepared | The workflows never ran |
 | Weeks of operation without a restart | **no** | The longest run took 13 hours, without growth of memory |
-| Many machines and people at the same time | **no** | No load test beyond one computer |
+| Many machines and people at the same time | partly | `make load`: 45 people at one computer with two machines. No fleet with more than two computers |
 
 ## Operation
 

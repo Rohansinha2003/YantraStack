@@ -12,4 +12,4 @@ dependencies: [numpy>=2, opencv-python-headless>=4.10]
 permissions: [devices.read]
 resources: {memory_mb: 512}
 args:
-  camera: {type: string, default: top, help: "overview or top"}
+  camera: {type: string, default: "", help: "Which camera to use, such as overview or top; empty for the main one"}

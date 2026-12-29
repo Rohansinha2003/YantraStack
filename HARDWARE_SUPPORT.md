@@ -30,7 +30,8 @@ This page says how far something was tested, not how good it is. If you have one
 | Four-legged robots | Driver `unitree` for the Go2; a simulated one | Stand-in, simulated |
 | Humanoids | Driver `unitree` for the G1; a simulated one | Stand-in, simulated |
 | Other hardware | [Template](drivers/template) and [guide](docs/driver-development.md) for a driver, with a test suite | – |
-| Single motors, grippers, physical cameras, GPS, laser scanners without ROS | – | Missing |
+| Cameras in a computer or on USB | Driver `camera`, colour pictures without depth | Stand-in |
+| Single motors, grippers, cameras with depth, GPS, laser scanners without ROS | – | Missing |
 
 ## Drivers for hardware
 
@@ -41,6 +42,7 @@ This page says how far something was tested, not how good it is. If you have one
 | `ros2-base` 1.0.0 | A mobile robot with ROS 2 Jazzy, `odom`, `cmd_vel` and, for navigation, Nav2 | `base.navigate_to`, `base.follow_velocity`; scan, IMU, battery, map | The simulated rover through ROS and Nav2, on macOS. Never on a robot, and not with ROS from Ubuntu's packages. [Details](drivers/mobile-robots/ros2-base/README.md) |
 | `yantra-micro` 1.0.0 | Boards with the Yantra Micro firmware | `led.identify`; temperature and supply voltage of the chip where it can measure them, digital inputs | The firmware's own code on a computer, behind a virtual serial line. Never with a board. [Details](docs/yantra-micro.md) |
 | `computer` 1.0.0 | The computer it runs on | Load, memory, disk, battery. On Linux also every sensor that has a kernel driver (thermal, hwmon, industrial I/O), the status light and digital inputs | **Read** on a MacBook Air M2. The Linux part with files made by hand and in a virtual machine. Digital inputs were never run |
+| `camera` 1.0.0 | A camera that macOS or Video4Linux knows | Colour pictures without depth, no positions | Stand-in that paints pictures, on macOS. Never with a camera, and the part for Linux only with files made by hand. [Details](drivers/cameras/camera/README.md) |
 
 A driver that passes the conformance suite keeps the contract of its interfaces. That says nothing about a real machine.
 

@@ -108,8 +108,12 @@ def test_a_goal_inside_a_rack_is_refused_with_a_reason(world, rover):
 
 @pytest.mark.parametrize("rover", ["amcl"], indirect=True)
 def test_nav2_finds_the_position_itself(world, rover):
-    """The robot only gives wheel odometry and a scan. Its true position is used to check, not to navigate."""
+    """The robot only gives wheel odometry and a scan. Its true position is used to check, not to navigate.
+
+    The limits follow from nav2.yaml. Nav2 is content within 8 cm and 0.08 rad (4.6 degrees) of a goal, and
+    amcl corrects its belief only after the robot has moved 10 cm or turned 0.15 rad (8.6 degrees).
+    """
     for away, turned in tour(rover, "station_a", "station_c", "dock"):
-        assert away < 20 and turned < 9
+        assert away < 20 and turned < 13.5
     believed = world.place("map", "base_footprint").translation
     assert math.dist((believed.x, believed.y), where(rover)[:2]) < 0.12

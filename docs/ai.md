@@ -110,6 +110,7 @@ yantra models add my-model-1.0.0.ymodel
 ## Limits
 
 - **No picture from a real camera was ever used.** Colours, light and noise of a real scene will need other thresholds, and probably another model.
+- With an ordinary camera without depth, the picture is shown and nothing is looked for. See the driver [camera](../drivers/cameras/camera/README.md).
 - Only objects with one clear colour are found, and only with a camera that measures depth. There is no general object detector, no recognition of people, and no depth from a single ordinary picture.
 - The rules know English only.
 - The assistant uses a fixed list of actions: pick and place, go home, open and close the gripper, go to a place, stand, wave, identify. Other operations of a machine can be used in applications, not in words.

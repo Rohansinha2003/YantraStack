@@ -57,7 +57,7 @@ async def add_device(body: NewDevice, who: Admin, shared: Shared) -> Any:
 
 @router.get("/devices/discover", tags=["devices"], response_model=list[PortOut])
 async def discover_ports(who: Who, shared: Shared) -> Any:
-    """USB serial ports that are plugged in now, and the drivers that may fit."""
+    """Boards on USB serial ports and cameras that are there now, and the drivers that may fit. Nothing is opened or switched on."""
     return await shared.edge.call(who, "devices.discover")
 
 
