@@ -27,6 +27,10 @@ The first version of YantraStack OS. It replaces the prototype with a runtime th
 - The prototype moved into the folder [starter](starter). Its commands work there as before: `cd starter && node yantra.mjs demo`.
 - Its task files (`yantra/v1`, in millimetres) run with the new runtime, too: `yantra run starter/tasks/pick.json --device sim-scara-01`. Each conversion to metres is shown.
 
+### Fixed
+
+- Python SDK event and telemetry subscriptions deliver buffered events before newer ones, preserving their order when a subscription starts.
+
 ## Prototype, December 2026
 
 A command line without a service: a small task format, two simulated arms with a reach check, and a sketch for the Arduino Uno that blinks an LED and reads the temperature of the chip. It is kept in [starter](starter), with its tests.

@@ -136,9 +136,10 @@ class Runtime:
     def _listen(self, stream: int, listener: Listener) -> Subscription:
         with self._lock:
             self._listeners[stream] = listener
-            waiting = self._early.pop(stream, [])
-        for message in waiting:
-            self._events.put((listener, message))
+            # Queue buffered events before the reader can send a live event
+            # to the newly registered listener. SimpleQueue.put never blocks.
+            for message in self._early.pop(stream, []):
+                self._events.put((listener, message))
         return Subscription(self, stream)
 
     # --- Background threads ---
