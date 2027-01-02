@@ -90,11 +90,28 @@ export class Yantra {
       throw new ConnectionFailed("SERVICE_UNREACHABLE", `The YantraStack service at ${this.url} does not answer. Start it with: yantra studio`);
     }
     const json = response.headers.get("content-type")?.includes("json") ?? false;
-    const body: unknown = json ? await response.json() : await response.text();
     if (!response.ok) {
-      const error = (body as { error?: ErrorBody }).error;
+      // A proxy or interrupted update may return something other than the API's error envelope.
+      let body: unknown;
+      if (json) {
+        try { body = await response.json(); }
+        catch (cause) { if (!(cause instanceof SyntaxError)) throw cause; }
+      }
+      const error = errorBody(body);
       throw error ? fromBody(error, response.status) : new YantraError("HTTP_ERROR", `The service answered with status ${response.status}.`, {}, response.status);
     }
+    const body: unknown = json ? await response.json() : await response.text();
     return body as T;
   }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function errorBody(body: unknown): ErrorBody | undefined {
+  if (!isRecord(body) || !isRecord(body.error)) return undefined;
+  const { code, message, details } = body.error;
+  if (typeof code !== "string" || typeof message !== "string" || (details !== undefined && !isRecord(details))) return undefined;
+  return { code, message, details };
 }
